@@ -36,7 +36,7 @@ export const apiMusicProvider: MusicProvider = {
       const audio = await res.blob();
       const duration = await measureDuration(audio);
       onProgress?.(1);
-      return { audio, duration, timings: estimateTimings(libretto, duration), bpm: 0, key: '' };
+      return { audio, duration, timings: estimateTimings(libretto, duration), bpm: 0, key: '', provider: 'api' };
     } finally {
       clearInterval(timer);
     }

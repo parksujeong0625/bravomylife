@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
-import { isMockMode } from '@/lib/providers';
 import { copyText, downloadBlob, nativeShare, safeFilename, snsLinks } from '@/lib/share';
 import { repository } from '@/lib/storage';
 import type { Production } from '@/lib/types';
@@ -178,7 +177,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
             ))}
           </ol>
         )}
-        {isMockMode && <p className="mt-8 text-center text-[11.5px] text-ivory-mute">{t.mockNotice}</p>}
+        {p.song.provider !== 'api' && <p className="mt-8 text-center text-[11.5px] text-ivory-mute">{t.mockNotice}</p>}
       </section>
 
       {/* 하단 플레이어 + 액션 */}

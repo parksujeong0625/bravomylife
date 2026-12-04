@@ -53,6 +53,7 @@ export interface Song {
   timings: LineTiming[];
   bpm: number;
   key: string;
+  provider?: 'mock' | 'api'; // 어떤 엔진으로 만들었는지 (화면 안내용)
 }
 
 /** 저장되는 하나의 작품 */

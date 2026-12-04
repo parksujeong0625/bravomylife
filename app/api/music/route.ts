@@ -44,6 +44,11 @@ function buildPrompt(input: Omit<StageInput, 'photo'>, lib: Libretto) {
     .slice(0, 4000);
 }
 
+/** 서버에 키가 있는지 알려줌 — 클라이언트가 실제 API를 쓸지 런타임에 결정 */
+export async function GET() {
+  return Response.json({ ready: !!process.env.ELEVENLABS_API_KEY });
+}
+
 export async function POST(req: Request) {
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) return Response.json({ error: 'ELEVENLABS_API_KEY not set' }, { status: 501 });

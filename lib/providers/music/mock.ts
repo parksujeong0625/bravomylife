@@ -6,6 +6,6 @@ export const mockMusicProvider: MusicProvider = {
   id: 'mock',
   async createSong(input, libretto, onProgress) {
     const r = await renderMusical({ genre: input.genre, vocal: input.vocal, libretto, onProgress });
-    return { audio: r.wav, duration: r.duration, timings: r.timings, bpm: r.bpm, key: r.key };
+    return { audio: r.wav, duration: r.duration, timings: r.timings, bpm: r.bpm, key: r.key, provider: 'mock' };
   },
 };
