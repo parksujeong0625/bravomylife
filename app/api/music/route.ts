@@ -2,6 +2,7 @@
 // .env: ELEVENLABS_API_KEY=...  /  NEXT_PUBLIC_MUSIC_PROVIDER=api
 // 응답: 오디오 바이너리(mp3). 가사 타이밍은 클라이언트에서 곡 길이에 맞춰 추정합니다.
 import type { Libretto, StageInput } from '@/lib/types';
+import { diagnoseEnv, findElevenLabsKey } from '@/lib/server/elevenlabs-key';
 
 export const runtime = 'nodejs';
 // 곡 생성에 30초~2분 걸릴 수 있어 함수 실행 시간을 늘립니다 (Vercel 플랜 한도 내에서 적용).
@@ -45,19 +46,23 @@ function buildPrompt(input: Omit<StageInput, 'photo'>, lib: Libretto) {
 }
 
 /** 서버에 키가 있는지 알려줌 — 클라이언트가 실제 API를 쓸지 런타임에 결정 */
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
-  return Response.json({ ready: !!process.env.ELEVENLABS_API_KEY });
+  return Response.json(diagnoseEnv(), { headers: { 'cache-control': 'no-store' } });
 }
 
 export async function POST(req: Request) {
-  const key = process.env.ELEVENLABS_API_KEY;
+  const { key } = findElevenLabsKey();
   if (!key) return Response.json({ error: 'ELEVENLABS_API_KEY not set' }, { status: 501 });
 
   const form = await req.formData();
   const input = JSON.parse(String(form.get('input'))) as Omit<StageInput, 'photo'>;
   const libretto = JSON.parse(String(form.get('libretto'))) as Libretto;
 
-  const res = await fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128', {
+  let res: Response;
+  try {
+    res = await fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'xi-api-key': key },
     body: JSON.stringify({
@@ -66,10 +71,14 @@ export async function POST(req: Request) {
       music_length_ms: 100_000,
     }),
   });
+  } catch (e) {
+    return Response.json({ code: 'network', error: `ElevenLabs 서버에 연결하지 못했어요 (${(e as Error).message})` }, { status: 502 });
+  }
 
   if (!res.ok) {
     // 저작권 등으로 거부되면 bad_prompt 오류와 대체 제안이 함께 옴
-    return Response.json({ error: await res.text() }, { status: res.status });
+    const detail = await res.text();
+    return Response.json({ code: `elevenlabs_${res.status}`, error: detail.slice(0, 600) }, { status: res.status });
   }
   return new Response(res.body, {
     headers: {

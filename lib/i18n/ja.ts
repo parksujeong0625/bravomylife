@@ -61,6 +61,8 @@ export const ja: Dict = {
   genTip: '客席の照明が落ちていきます…',
 
   nowPlaying: 'NOW PLAYING',
+  engineLive: '人の歌声 接続済み · ElevenLabs',
+  engineDemo: 'デモ音源モード（AIボーカル未接続）',
   tabVideo: 'MV',
   makeVideo: '動画ファイルにする',
   recording: (p) => `録画中… ${p}%`,

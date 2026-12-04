@@ -32,7 +32,8 @@ export const apiMusicProvider: MusicProvider = {
     let fake = 0;
     const timer = setInterval(() => onProgress?.((fake = Math.min(0.92, fake + 0.012))), 1000);
     try {
-      const res = await ensureOk(await fetch('/api/music', { method: 'POST', body: toForm(input, libretto) }));
+      const res = await fetch('/api/music', { method: 'POST', body: toForm(input, libretto) });
+      if (!res.ok) throw new Error(await friendlyMusicError(res));
       const audio = await res.blob();
       const duration = await measureDuration(audio);
       onProgress?.(1);
@@ -80,3 +81,27 @@ export const apiPosterProvider: PosterProvider = {
     return await res.blob();
   },
 };
+
+/** ElevenLabs 오류를 사람이 이해할 수 있는 문장으로 */
+async function friendlyMusicError(res: Response): Promise<string> {
+  let raw = '';
+  try {
+    const j = await res.json();
+    raw = typeof j.error === 'string' ? j.error : JSON.stringify(j);
+  } catch {
+    raw = res.statusText;
+  }
+  const s = res.status;
+  const low = raw.toLowerCase();
+  let msg: string;
+  if (s === 401) msg = 'ElevenLabs 키가 올바르지 않아요. Render의 ELEVENLABS_API_KEY 값을 새 키로 다시 붙여넣어 주세요.';
+  else if (s === 402 || low.includes('subscription') || low.includes('paid') || low.includes('quota') || low.includes('credits'))
+    msg = 'ElevenLabs 요금제나 크레딧 문제예요. Music API는 유료 플랜이 필요하고, 크레딧이 남아 있어야 해요.';
+  else if (s === 403) msg = 'ElevenLabs 키에 Music 사용 권한이 없어요. 키를 만들 때 Music 권한을 허용해 주세요.';
+  else if (s === 422 || low.includes('bad_prompt')) msg = 'ElevenLabs가 가사나 요청 내용을 거절했어요. 주제나 이야기를 조금 바꿔 다시 시도해 주세요.';
+  else if (s === 429) msg = 'ElevenLabs 요청이 몰렸어요. 1분 뒤 다시 시도해 주세요.';
+  else if (s === 501) msg = '서버에 ElevenLabs 키가 없어요. Render Environment에 ELEVENLABS_API_KEY를 추가해 주세요.';
+  else if (s === 502 || s === 504) msg = 'ElevenLabs 연결이 끊겼어요. 잠시 후 다시 시도해 주세요.';
+  else msg = `노래 생성 중 오류가 났어요 (${s}).`;
+  return `${msg}\n\n[상세] ${raw.slice(0, 300)}`;
+}

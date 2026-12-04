@@ -8,7 +8,7 @@ import { GhostButton, GoldButton } from './ui';
 
 interface Props {
   production: Production;
-  audio: RefObject<HTMLAudioElement>;
+  audio: RefObject<HTMLAudioElement | null>;
   onToggle: () => void;
   playing: boolean;
   notify: (m: string) => void;

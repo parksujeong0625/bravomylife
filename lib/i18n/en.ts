@@ -61,6 +61,8 @@ export const en: Dict = {
   genTip: 'House lights are dimming…',
 
   nowPlaying: 'NOW PLAYING',
+  engineLive: 'Human vocals connected · ElevenLabs',
+  engineDemo: 'Demo sound mode (AI vocals not connected)',
   tabVideo: 'Music video',
   makeVideo: 'Export as video file',
   recording: (p) => `Recording… ${p}%`,

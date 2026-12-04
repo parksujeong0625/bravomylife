@@ -3,6 +3,10 @@
 사진 한 장과 나의 이야기로 **작품명 · 가사 · 노래(반주+보컬) · 포스터**까지 만들어 주는 AI 뮤지컬 제작 모바일 웹 서비스입니다.
 외부 API 없이도 전체 사용자 경험을 확인할 수 있는 프로토타입이며, 실제 AI API는 모듈 교체만으로 연결됩니다.
 
+## 배포 (Render)
+
+Build `npm install && npm run build` · Start `npm start` · Environment `ELEVENLABS_API_KEY`. Node 20.9 이상.
+
 ## 빠른 시작
 
 ```bash
@@ -49,7 +53,7 @@ supabase/schema.sql       # 테이블 + RLS 정책
 | 기능 | 환경변수 | 할 일 |
 |---|---|---|
 | 작품명·가사 | `NEXT_PUBLIC_LYRICS_PROVIDER=api`, `ANTHROPIC_API_KEY` | 바로 동작 (`app/api/lyrics`) |
-| 작곡·보컬 | `NEXT_PUBLIC_MUSIC_PROVIDER=api`, `ELEVENLABS_API_KEY` | ElevenLabs Music API 연동 완료 (`app/api/music`). 유료 플랜 키만 넣으면 사람 보컬로 생성. 줄별 타이밍은 곡 길이에 맞춰 추정 |
+| 작곡·보컬 | `ELEVENLABS_API_KEY` (서버) | ElevenLabs Music API 연동 완료 (`app/api/music`). 서버에 키가 있으면 자동으로 사람 보컬 사용, 없으면 데모 사운드. 홈 화면에 연결 상태 표시. `/api/music` 를 열면 진단 정보(키 값 제외) 확인 |
 | 포스터 | `NEXT_PUBLIC_POSTER_PROVIDER=api` + 서비스 키 | `app/api/poster`의 TODO 채우기. 이미지 바이너리 응답 |
 
 세 기능은 각각 따로 전환할 수 있습니다. 예를 들어 가사만 실제 LLM으로, 음악은 mock으로 두는 것도 가능합니다.

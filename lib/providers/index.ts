@@ -10,7 +10,7 @@ const pickProvider = <T,>(env: string | undefined, mock: T, api: T) => (env === 
 
 let serverReady: Promise<boolean> | null = null;
 const musicServerReady = () =>
-  (serverReady ??= fetch('/api/music', { method: 'GET' })
+  (serverReady ??= fetch('/api/music', { method: 'GET', cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : { ready: false }))
     .then((j: { ready?: boolean }) => !!j.ready)
     .catch(() => false));

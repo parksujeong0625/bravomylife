@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import type { GenreId } from '@/lib/types';
 import { GenreIcon, GhostButton, GoldButton, StageArt } from '../ui';
@@ -7,6 +8,13 @@ const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 
 
 export default function Home({ onStart, onLibrary }: { onStart: () => void; onLibrary: () => void }) {
   const { t } = useI18n();
+  const [live, setLive] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch('/api/music', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { ready: false }))
+      .then((j: { ready?: boolean }) => setLive(!!j.ready))
+      .catch(() => setLive(false));
+  }, []);
   return (
     <div className="flex flex-1 flex-col pb-[calc(var(--safe-bottom)+28px)]">
       {/* 히어로: 마키 조명이 둘러싼 무대 */}
@@ -39,6 +47,12 @@ export default function Home({ onStart, onLibrary }: { onStart: () => void; onLi
         <GhostButton onClick={onLibrary} className="w-full">
           {t.ctaLibrary}
         </GhostButton>
+        {live !== null && (
+          <p className="flex items-center justify-center gap-2 pt-1 text-[12px] text-ivory-mute">
+            <span className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.8)]' : 'bg-ivory-mute'}`} />
+            {live ? t.engineLive : t.engineDemo}
+          </p>
+        )}
       </section>
 
       {/* 장르 리본 */}

@@ -67,7 +67,7 @@ export default function Generating({ stage, ratio, error, onRetry, onBack }: Pro
 
       {error && (
         <div className="mx-auto mt-6 w-full max-w-[340px] space-y-3 rounded-2xl border border-red-900/60 bg-red-950/30 p-4 text-center">
-          <p className="break-words text-[13px] text-red-200">{error}</p>
+          <p className="whitespace-pre-line break-words text-left text-[13px] leading-relaxed text-red-200">{error}</p>
           <GoldButton onClick={onRetry}>{t.remake}</GoldButton>
           <GhostButton onClick={onBack} className="w-full">
             {t.back}

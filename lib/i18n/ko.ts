@@ -60,6 +60,8 @@ export const ko = {
   genTip: '잠시만요, 객석 조명이 어두워지고 있어요',
 
   nowPlaying: 'NOW PLAYING',
+  engineLive: '사람 보컬 연결됨 · ElevenLabs',
+  engineDemo: '데모 사운드 모드 (AI 보컬 미연결)',
   tabVideo: '뮤직비디오',
   makeVideo: '영상 파일로 만들기',
   recording: (p: number) => `영상 녹화 중… ${p}%`,
