@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body {
+  background: #0b0a09;
+  color: #f5eedc;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  /* 무대 바닥의 은은한 골드 반사광 */
+  background-image: radial-gradient(120% 60% at 50% -10%, rgba(212, 175, 55, 0.10), transparent 60%),
+    radial-gradient(80% 40% at 50% 110%, rgba(90, 15, 20, 0.18), transparent 70%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  .gold-text {
+    background: linear-gradient(180deg, #f8e7ae 0%, #d4af37 55%, #9c7a1e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .gold-line {
+    background: linear-gradient(90deg, transparent, #d4af37 20%, #f1d78a 50%, #d4af37 80%, transparent);
+    height: 1px;
+  }
+  .card {
+    @apply rounded-2xl border border-ink-line bg-ink-2/80 backdrop-blur;
+  }
+  .field {
+    @apply w-full rounded-xl border border-ink-line bg-ink-3 px-4 py-3.5 text-[16px] text-ivory placeholder:text-ivory-mute
+      outline-none transition focus:border-gold/70 focus:ring-2 focus:ring-gold/20;
+  }
+  .label {
+    @apply mb-2 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-ivory-dim;
+  }
+  .chip {
+    @apply rounded-full border border-ink-line bg-ink-3 px-3.5 py-2 text-[14px] text-ivory-dim transition active:scale-95;
+  }
+  .chip-on {
+    @apply border-gold/70 bg-gold/10 text-gold-light;
+  }
+  .bulb {
+    @apply h-1.5 w-1.5 rounded-full bg-gold-light;
+    box-shadow: 0 0 6px 1px rgba(241, 215, 138, 0.8);
+    animation: twinkle 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+input[type='range'].seek {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+}
+input[type='range'].seek::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #d4af37 var(--p, 0%), #2a2520 var(--p, 0%));
+}
+input[type='range'].seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: #f1d78a;
+  box-shadow: 0 0 10px rgba(241, 215, 138, 0.7);
+}
+input[type='range'].seek::-moz-range-track { height: 3px; background: #2a2520; }
+input[type='range'].seek::-moz-range-progress { height: 3px; background: #d4af37; }
+input[type='range'].seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #f1d78a; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

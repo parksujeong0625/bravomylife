@@ -1,0 +1,335 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
+import { isMockMode } from '@/lib/providers';
+import { copyText, downloadBlob, nativeShare, safeFilename, snsLinks } from '@/lib/share';
+import { repository } from '@/lib/storage';
+import type { Production } from '@/lib/types';
+import { GhostButton, GoldButton } from '../ui';
+import MusicVideo from '../MusicVideo';
+
+interface Props {
+  production: Production;
+  saved: boolean;
+  canRemake: boolean;
+  onSave: () => void;
+  onRemake: () => void;
+  onNew: () => void;
+  notify: (m: string) => void;
+}
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+export default function Result({ production: p, saved, canRemake, onSave, onRemake, onNew, notify }: Props) {
+  const { t } = useI18n();
+  const [tab, setTab] = useState<'video' | 'poster' | 'lyrics'>('video');
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [sheet, setSheet] = useState(false);
+  const audio = useRef<HTMLAudioElement>(null);
+  const lineRefs = useRef<Record<string, HTMLLIElement | null>>({});
+
+  const posterUrl = useMemo(() => URL.createObjectURL(p.poster), [p.poster]);
+  const audioUrl = useMemo(() => URL.createObjectURL(p.audio), [p.audio]);
+  useEffect(() => () => URL.revokeObjectURL(posterUrl), [posterUrl]);
+  useEffect(() => () => URL.revokeObjectURL(audioUrl), [audioUrl]);
+
+  // 재생 위치 추적 (rAF로 부드러운 가사 하이라이트)
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    const tick = () => {
+      if (audio.current) setTime(audio.current.currentTime);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  const active = p.song.timings.find((x) => time >= x.start && time < x.end)?.lineId;
+  useEffect(() => {
+    if (tab === 'lyrics' && active && playing) lineRefs.current[active]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [active, tab, playing]);
+
+  const toggle = async () => {
+    const a = audio.current;
+    if (!a) return;
+    if (a.paused) {
+      try {
+        await a.play();
+      } catch {
+        notify(t.blockedToast);
+      }
+    } else a.pause();
+  };
+
+  const seek = (v: number) => {
+    if (audio.current) audio.current.currentTime = v;
+    setTime(v);
+  };
+
+  const jumpTo = (lineId: string) => {
+    const tm = p.song.timings.find((x) => x.lineId === lineId);
+    if (tm) {
+      seek(tm.start);
+      if (audio.current?.paused) toggle();
+    }
+  };
+
+  const shareUrl = p.remote?.shareUrl ?? repository.shareUrl(p) ?? (typeof window !== 'undefined' ? window.location.href.split('#')[0] : '');
+  const shareText = t.shareText(p.libretto.title);
+  const name = safeFilename(p.libretto.title);
+
+  const doNativeShare = async () => {
+    const file = new File([p.poster], `${name}.jpg`, { type: 'image/jpeg' });
+    const ok = await nativeShare({ title: p.libretto.title, text: shareText, url: shareUrl, files: [file] });
+    if (!ok) notify(t.blockedToast);
+  };
+
+  const timingStart = p.song.timings[0]?.start ?? 0;
+  const progressPct = p.song.duration ? (time / p.song.duration) * 100 : 0;
+
+  return (
+    <div className="relative flex flex-1 flex-col">
+      {/* 커튼 오프닝 */}
+      <div className="pointer-events-none fixed inset-0 z-40 mx-auto flex max-w-[460px] overflow-hidden">
+        <div className="h-full w-1/2 animate-curtainL border-r-2 border-gold/60 bg-[repeating-linear-gradient(90deg,#15110e_0_14px,#231b15_14px_28px)] shadow-2xl" />
+        <div className="h-full w-1/2 animate-curtainR border-l-2 border-gold/60 bg-[repeating-linear-gradient(90deg,#231b15_0_14px,#15110e_14px_28px)] shadow-2xl" />
+      </div>
+
+      {/* 작품 타이틀 */}
+      <section className="px-6 pt-2 text-center">
+        <p className="font-display text-[11px] tracking-[0.35em] text-gold/80">{t.nowPlaying}</p>
+        <h1 className="mt-2 font-serif text-[28px] font-bold leading-tight gold-text [text-wrap:balance]">{p.libretto.title}</h1>
+        <p className="mt-1 font-display text-[13px] italic text-ivory-dim">{p.libretto.subtitle}</p>
+        <p className="mt-1 text-[12px] text-ivory-mute">
+          {[t.genres[p.input.genre].name, t.vocals[p.input.vocal].name, p.song.key, p.song.bpm ? `${p.song.bpm} BPM` : ''].filter(Boolean).join(' · ')}
+        </p>
+      </section>
+
+      {/* 탭 */}
+      <div className="mx-6 mt-5 grid grid-cols-3 rounded-full border border-ink-line bg-ink-2 p-1" role="tablist">
+        {(['video', 'poster', 'lyrics'] as const).map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`h-10 rounded-full text-[14px] font-semibold transition ${tab === k ? 'bg-gold text-ink' : 'text-ivory-dim'}`}
+          >
+            {k === 'video' ? t.tabVideo : k === 'poster' ? t.tabPoster : t.tabLyrics}
+          </button>
+        ))}
+      </div>
+
+      <section className="flex-1 px-6 pb-56 pt-5">
+        {tab === 'video' ? (
+          <MusicVideo production={p} audio={audio} onToggle={toggle} playing={playing} notify={notify} />
+        ) : tab === 'poster' ? (
+          <div className="animate-rise">
+            <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-xl border border-gold/30 shadow-[0_30px_80px_-30px_rgba(212,175,55,.45)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={posterUrl} alt={p.libretto.title} className="block w-full" />
+            </div>
+            <p className="mt-4 text-center font-serif text-[15px] text-ivory-dim">“{p.libretto.tagline}”</p>
+          </div>
+        ) : (
+          <ol className="animate-rise space-y-7">
+            {p.libretto.sections.map((s, si) => (
+              <li key={si}>
+                <div className="mb-3 flex items-center gap-3">
+                  <span className="font-display text-[11px] uppercase tracking-[0.3em] text-gold/80">{s.label}</span>
+                  <span className="gold-line flex-1 opacity-40" />
+                </div>
+                <ul className="space-y-2.5">
+                  {s.lines.map((l) => {
+                    const tm = p.song.timings.find((x) => x.lineId === l.id);
+                    const isActive = l.id === active;
+                    const past = tm ? time >= tm.end : false;
+                    return (
+                      <li
+                        key={l.id}
+                        ref={(el) => {
+                          lineRefs.current[l.id] = el;
+                        }}
+                      >
+                        <button
+                          onClick={() => jumpTo(l.id)}
+                          className={`w-full text-left font-serif leading-snug transition-all duration-300 ${
+                            isActive ? 'scale-[1.02] text-[20px] font-bold text-gold-light' : past ? 'text-[17px] text-ivory-mute' : 'text-[17px] text-ivory-dim'
+                          }`}
+                        >
+                          {p.input.vocal === 'duet' && (
+                            <span
+                              className={`mr-2 inline-block rounded-full px-2 py-0.5 align-middle font-sans text-[10.5px] font-semibold ${
+                                l.singer === 'AB' ? 'bg-gold/20 text-gold-light' : l.singer === 'A' ? 'bg-ivory/10 text-ivory-dim' : 'bg-velvet/60 text-ivory'
+                              }`}
+                            >
+                              {l.singer === 'AB' ? t.singerAB : l.singer === 'A' ? t.singerA('duet') : t.singerB}
+                            </span>
+                          )}
+                          {l.text}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        )}
+        {isMockMode && <p className="mt-8 text-center text-[11.5px] text-ivory-mute">{t.mockNotice}</p>}
+      </section>
+
+      {/* 하단 플레이어 + 액션 */}
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[460px] border-t border-gold/20 bg-ink/90 px-5 pb-[calc(var(--safe-bottom)+14px)] pt-3 backdrop-blur-xl">
+        <audio
+          ref={audio}
+          src={audioUrl}
+          preload="auto"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => {
+            setPlaying(false);
+            setTime(0);
+            if (audio.current) audio.current.currentTime = 0;
+          }}
+        />
+        <div className="flex items-center gap-4">
+          <button
+            onClick={toggle}
+            aria-label={playing ? t.pause : t.play}
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gold-grad text-ink shadow-[0_0_30px_-6px_rgba(212,175,55,.8)] active:scale-95"
+          >
+            {playing ? (
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6" fill="currentColor">
+                <path d="M7 4.5v15l13-7.5z" />
+              </svg>
+            )}
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between text-[12px] text-ivory-mute">
+              <span className="truncate pr-2 text-ivory-dim">
+                {active ? p.libretto.sections.flatMap((s) => s.lines).find((l) => l.id === active)?.text : time < timingStart && playing ? '♪ Overture' : p.libretto.title}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {fmt(time)} / {fmt(p.song.duration)}
+              </span>
+            </div>
+            <input
+              type="range"
+              className="seek w-full"
+              min={0}
+              max={p.song.duration}
+              step={0.1}
+              value={time}
+              style={{ ['--p' as string]: `${progressPct}%` }}
+              onChange={(e) => seek(Number(e.target.value))}
+              aria-label="seek"
+            />
+          </div>
+        </div>
+        <div className="mt-2 grid grid-cols-4 gap-2">
+          <Action onClick={onSave} label={saved ? t.saved : t.save} disabled={saved}>
+            {saved ? <path d="M5 12l4 4 10-10" /> : <path d="M6 3h12v18l-6-4-6 4z" />}
+          </Action>
+          <Action onClick={() => setSheet(true)} label={t.share}>
+            <path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6" />
+          </Action>
+          <Action onClick={onRemake} label={t.remake} disabled={!canRemake}>
+            <path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" />
+          </Action>
+          <Action onClick={onNew} label={t.newShow}>
+            <path d="M12 5v14M5 12h14" />
+          </Action>
+        </div>
+      </div>
+
+      {/* 공유 시트 */}
+      {sheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm" onClick={() => setSheet(false)}>
+          <div
+            role="dialog"
+            aria-label={t.shareTitle}
+            className="w-full max-w-[460px] animate-rise rounded-t-[28px] border-t border-gold/30 bg-ink-2 px-6 pb-[calc(var(--safe-bottom)+24px)] pt-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-line" />
+            <h2 className="text-center font-serif text-[18px] font-bold text-ivory">{t.shareTitle}</h2>
+            <div className="mt-5 grid grid-cols-4 gap-3 text-center">
+              <ShareIcon label="SNS" onClick={doNativeShare}>
+                <path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6" />
+              </ShareIcon>
+              <ShareLink label="X" href={snsLinks(shareUrl, shareText).x}>
+                <path d="M4 4l16 16M20 4L4 20" />
+              </ShareLink>
+              <ShareLink label="Facebook" href={snsLinks(shareUrl, shareText).facebook}>
+                <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" />
+              </ShareLink>
+              <ShareLink label="LINE" href={snsLinks(shareUrl, shareText).line}>
+                <path d="M12 4c5 0 9 3 9 7s-4 7-9 7l-4 3v-3.5C5 16 3 13.7 3 11c0-4 4-7 9-7z" />
+              </ShareLink>
+            </div>
+            <div className="mt-6 space-y-2">
+              <GhostButton
+                className="w-full"
+                onClick={async () => notify((await copyText(`${shareText} ${shareUrl}`)) ? t.copied : t.blockedToast)}
+              >
+                {t.copyLink}
+              </GhostButton>
+              <div className="grid grid-cols-2 gap-2">
+                <GhostButton onClick={() => !downloadBlob(p.poster, `${name}.jpg`) && notify(t.blockedToast)}>{t.downloadPoster}</GhostButton>
+                <GhostButton onClick={() => !downloadBlob(p.audio, `${name}.wav`) && notify(t.blockedToast)}>{t.downloadSong}</GhostButton>
+              </div>
+              <GoldButton onClick={() => setSheet(false)} className="mt-2 h-12">
+                OK
+              </GoldButton>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Action({ onClick, label, disabled, children }: { onClick: () => void; label: string; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} disabled={disabled} className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-ivory-dim transition active:bg-ink-3 disabled:text-gold">
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {children}
+      </svg>
+      <span className="text-[11.5px]">{label}</span>
+    </button>
+  );
+}
+
+function ShareIcon({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="flex flex-col items-center gap-2">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 text-gold-light active:bg-gold/10">
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          {children}
+        </svg>
+      </span>
+      <span className="text-[12px] text-ivory-dim">{label}</span>
+    </button>
+  );
+}
+
+function ShareLink({ label, href, children }: { label: string; href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-2">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 text-gold-light active:bg-gold/10">
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          {children}
+        </svg>
+      </span>
+      <span className="text-[12px] text-ivory-dim">{label}</span>
+    </a>
+  );
+}

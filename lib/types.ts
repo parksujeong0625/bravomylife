@@ -1,0 +1,74 @@
+// CASTY STAGE — 도메인 타입. 모든 프로바이더/저장소가 이 계약을 공유합니다.
+
+export type Locale = 'ko' | 'en' | 'ja';
+
+export type GenreId = 'romance' | 'comedy' | 'drama' | 'fantasy' | 'broadway' | 'rock';
+export type VocalId = 'male' | 'female' | 'duet';
+
+/** 사용자가 입력한 제작 요청 */
+export interface StageInput {
+  locale: Locale;
+  heroName: string; // 주인공 이름
+  theme: string; // 뮤지컬 주제
+  story: string; // 개인 스토리
+  genre: GenreId;
+  vocal: VocalId;
+  photo?: Blob | null; // 원본 사진 (선택)
+}
+
+/** 가사 한 줄. singer: A=1번 보컬, B=2번 보컬(듀엣), AB=함께 */
+export interface LyricLine {
+  id: string;
+  text: string;
+  singer: 'A' | 'B' | 'AB';
+}
+
+export type SectionType = 'verse' | 'prechorus' | 'chorus' | 'bridge' | 'finale';
+
+export interface LyricSection {
+  type: SectionType;
+  label: string;
+  lines: LyricLine[];
+}
+
+/** 가사 생성 결과 */
+export interface Libretto {
+  title: string;
+  subtitle: string; // 영문/부제
+  tagline: string; // 포스터 카피
+  sections: LyricSection[];
+}
+
+/** 노래 한 줄의 재생 구간(초) — 가사 하이라이트에 사용 */
+export interface LineTiming {
+  lineId: string;
+  start: number;
+  end: number;
+}
+
+/** 작곡+보컬 결과 */
+export interface Song {
+  audio: Blob; // audio/wav, audio/mpeg 등
+  duration: number;
+  timings: LineTiming[];
+  bpm: number;
+  key: string;
+}
+
+/** 저장되는 하나의 작품 */
+export interface Production {
+  id: string;
+  createdAt: string;
+  input: Omit<StageInput, 'photo'>;
+  libretto: Libretto;
+  song: Omit<Song, 'audio'>;
+  audio: Blob;
+  poster: Blob;
+  photo?: Blob; // 뮤직비디오용 사진 (최대 1080px로 축소)
+  photoThumb?: string; // 작은 dataURL (목록 썸네일용)
+  /** Supabase 등 원격 저장 시 공개 URL */
+  remote?: { audioUrl?: string; posterUrl?: string; shareUrl?: string };
+}
+
+export type PipelineStage = 'lyrics' | 'music' | 'vocal' | 'poster' | 'done';
+export type ProgressFn = (stage: PipelineStage, ratio: number) => void;
