@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { produceMusical } from '@/lib/pipeline';
+import { actorReady } from '@/lib/providers/actor';
 import { repository } from '@/lib/storage';
 import type { GenreId, PipelineStage, Production, VocalId } from '@/lib/types';
 import { Header, Toast } from './ui';
@@ -35,6 +36,7 @@ function App() {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<{ stage: PipelineStage; ratio: number }>({ stage: 'lyrics', ratio: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [withActor, setWithActor] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -66,11 +68,15 @@ function App() {
     go('generating');
     setError(null);
     setProgress({ stage: 'lyrics', ratio: 0 });
+    const actor = !!draft.photo && (await actorReady());
+    setWithActor(actor);
     try {
       const p = await produceMusical(
         { locale, heroName: draft.heroName, theme: draft.theme, story: draft.story, genre: draft.genre, vocal: draft.vocal, photo: draft.photo },
         (stage, ratio) => setProgress({ stage, ratio }),
+        { actor },
       );
+      if (p.actorError) notify(`배우 영상은 이번에 만들지 못했어요: ${p.actorError.slice(0, 80)}`);
       setProduction(p);
       await new Promise((r) => setTimeout(r, 500));
       go('result');
@@ -121,6 +127,7 @@ function App() {
         {screen === 'generating' && (
           <Generating
             stage={progress.stage}
+            withActor={withActor}
             ratio={progress.ratio}
             error={error}
             onRetry={start}

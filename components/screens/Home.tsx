@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { actorReady } from '@/lib/providers/actor';
 import type { GenreId } from '@/lib/types';
 import { CastyCharacters, GenreIcon, GhostButton, GoldButton } from '../ui';
 
@@ -9,7 +10,9 @@ const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 
 export default function Home({ onStart, onLibrary }: { onStart: () => void; onLibrary: () => void }) {
   const { t } = useI18n();
   const [live, setLive] = useState<boolean | null>(null);
+  const [actor, setActor] = useState(false);
   useEffect(() => {
+    actorReady().then(setActor);
     fetch('/api/music', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { ready: false }))
       .then((j: { ready?: boolean }) => setLive(!!j.ready))
@@ -46,6 +49,12 @@ export default function Home({ onStart, onLibrary }: { onStart: () => void; onLi
           <p className="flex items-center justify-center gap-2 pt-1 text-[12px] text-ivory-mute">
             <span className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.8)]' : 'bg-ivory-mute'}`} />
             {live ? t.engineLive : t.engineDemo}
+          </p>
+        )}
+        {actor && (
+          <p className="flex items-center justify-center gap-2 text-[12px] text-ivory-mute">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.8)]" />
+            {t.actorLive}
           </p>
         )}
       </section>

@@ -66,10 +66,14 @@ export interface Production {
   audio: Blob;
   poster: Blob;
   photo?: Blob; // 뮤직비디오용 사진 (최대 1080px로 축소)
+  actorPortrait?: Blob; // AI가 만든 '무대 의상 입은 나'
+  actorVideo?: Blob; // 후렴을 부르는 립싱크 영상
+  actorClip?: { start: number; end: number }; // actorVideo가 노래의 어느 구간인지
+  actorError?: string;
   photoThumb?: string; // 작은 dataURL (목록 썸네일용)
   /** Supabase 등 원격 저장 시 공개 URL */
   remote?: { audioUrl?: string; posterUrl?: string; shareUrl?: string };
 }
 
-export type PipelineStage = 'lyrics' | 'music' | 'vocal' | 'poster' | 'done';
+export type PipelineStage = 'lyrics' | 'music' | 'vocal' | 'actor' | 'actorVideo' | 'poster' | 'done';
 export type ProgressFn = (stage: PipelineStage, ratio: number) => void;

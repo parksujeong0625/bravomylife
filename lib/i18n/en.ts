@@ -54,6 +54,8 @@ export const en: Dict = {
   genStages: {
     lyrics: 'The librettist is writing your title and lyrics',
     music: 'The composer is scoring your number',
+    actor: 'Your star is getting into costume',
+    actorVideo: 'Filming your star singing',
     vocal: 'The cast is recording vocals',
     poster: 'The designer is finishing your poster',
     done: 'Curtain up in a moment',
@@ -62,6 +64,7 @@ export const en: Dict = {
 
   nowPlaying: 'NOW PLAYING',
   engineLive: 'Human vocals connected · ElevenLabs',
+  actorLive: 'Actor video connected · fal.ai',
   engineDemo: 'Demo sound mode (AI vocals not connected)',
   tabVideo: 'Music video',
   makeVideo: 'Export as video file',

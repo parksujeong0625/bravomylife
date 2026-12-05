@@ -53,6 +53,8 @@ export const ko = {
   genStages: {
     lyrics: '극작가가 작품명과 가사를 쓰는 중',
     music: '작곡가가 넘버를 작곡하는 중',
+    actor: '배우가 무대 의상으로 갈아입는 중',
+    actorVideo: '배우가 노래하는 장면을 촬영하는 중',
     vocal: '배우가 보컬을 녹음하는 중',
     poster: '디자이너가 포스터를 완성하는 중',
     done: '곧 막이 오릅니다',
@@ -61,6 +63,7 @@ export const ko = {
 
   nowPlaying: 'NOW PLAYING',
   engineLive: '사람 보컬 연결됨 · ElevenLabs',
+  actorLive: '배우 영상 연결됨 · fal.ai',
   engineDemo: '데모 사운드 모드 (AI 보컬 미연결)',
   tabVideo: '뮤직비디오',
   makeVideo: '영상 파일로 만들기',

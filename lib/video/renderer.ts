@@ -41,13 +41,14 @@ export async function prepareAssets(p: Production): Promise<VideoAssets> {
   const ctx = bg.getContext('2d')!;
   ctx.fillStyle = '#0B0A09';
   ctx.fillRect(0, 0, VW, VH);
-  if (p.photo) {
-    const img = await loadImage(p.photo);
+  const bgPhoto = p.actorPortrait ?? p.photo;
+  if (bgPhoto) {
+    const img = await loadImage(bgPhoto);
     const s = Math.max(VW / img.width, VH / img.height);
     const dw = img.width * s;
     const dh = img.height * s;
     ctx.drawImage(img, (VW - dw) / 2, Math.min(0, (VH - dh) * 0.3), dw, dh);
-    duotone(ctx, ACCENT[p.input.genre]);
+    if (!p.actorPortrait) duotone(ctx, ACCENT[p.input.genre]);
   } else {
     // 사진이 없으면 스포트라이트 무대 장면을 그려 배경으로
     const scene = document.createElement('canvas');
@@ -73,7 +74,7 @@ export async function prepareAssets(p: Production): Promise<VideoAssets> {
   return { bg, poster, logo: await loadLogo(), particles, lines };
 }
 
-export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: VideoAssets, t: number) {
+export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: VideoAssets, t: number, actor?: HTMLVideoElement | null) {
   const dur = p.song.duration || 1;
   const first = a.lines[0]?.start ?? 4;
   const last = a.lines[a.lines.length - 1]?.end ?? dur - 4;
@@ -99,6 +100,18 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
   ctx.drawImage(a.bg, -VW / 2, -VH / 2);
   ctx.restore();
   ctx.globalAlpha = 1;
+
+  // ── 배우 립싱크 영상 (후렴 구간): 화면을 가득 채우고 앞뒤로 페이드
+  const clip = p.actorClip;
+  if (actor && clip && t >= clip.start && t <= clip.end && actor.readyState >= 2 && actor.videoWidth) {
+    const fade = Math.min(1, (t - clip.start) / 0.6, (clip.end - t) / 0.6);
+    const s = Math.max(VW / actor.videoWidth, VH / actor.videoHeight);
+    const dw = actor.videoWidth * s;
+    const dh = actor.videoHeight * s;
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.drawImage(actor, (VW - dw) / 2, Math.min(0, (VH - dh) * 0.25), dw, dh);
+    ctx.globalAlpha = 1;
+  }
 
   // ── 서치라이트 두 줄기
   for (const k of [0, 1]) {

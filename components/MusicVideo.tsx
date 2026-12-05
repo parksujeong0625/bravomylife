@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { downloadBlob, nativeShare, safeFilename } from '@/lib/share';
 import type { Production } from '@/lib/types';
@@ -30,6 +30,9 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
   const { t } = useI18n();
   const canvas = useRef<HTMLCanvasElement>(null);
   const assets = useRef<VideoAssets | null>(null);
+  const actorVid = useRef<HTMLVideoElement>(null);
+  const actorUrl = useMemo(() => (p.actorVideo ? URL.createObjectURL(p.actorVideo) : null), [p.actorVideo]);
+  useEffect(() => () => void (actorUrl && URL.revokeObjectURL(actorUrl)), [actorUrl]);
   const [ready, setReady] = useState(false);
   const [rec, setRec] = useState<number | null>(null);
   const [video, setVideo] = useState<{ blob: Blob; url: string; ext: string } | null>(null);
@@ -55,7 +58,19 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
     const loop = () => {
       const tm = audio.current?.currentTime ?? 0;
       const moving = audio.current && !audio.current.paused;
-      if (moving || tm !== lastT) drawFrame(ctx, p, assets.current!, moving ? tm : Math.max(tm, 2.4));
+      // 배우 영상을 노래 시간에 맞춰 재생/정지
+      const v = actorVid.current;
+      const clip = p.actorClip;
+      if (v && clip) {
+        const inClip = tm >= clip.start && tm <= clip.end;
+        const want = tm - clip.start;
+        if (inClip && moving) {
+          if (Math.abs(v.currentTime - want) > 0.3) v.currentTime = Math.max(0, want);
+          if (v.paused) v.play().catch(() => {});
+        } else if (!v.paused) v.pause();
+      }
+      const playingClip = !!(v && clip && tm >= clip.start && tm <= clip.end);
+      if (moving || tm !== lastT || playingClip) drawFrame(ctx, p, assets.current!, moving ? tm : Math.max(tm, 2.4), v);
       lastT = tm;
       raf = requestAnimationFrame(loop);
     };
@@ -125,6 +140,7 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
         aria-label={playing ? t.pause : t.play}
       >
         <canvas ref={canvas} width={VW} height={VH} className="h-full w-full" />
+        {actorUrl && <video ref={actorVid} src={actorUrl} muted playsInline preload="auto" className="hidden" />}
         {!playing && rec === null && ready && (
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-ink/60 text-gold-light backdrop-blur">

@@ -54,6 +54,8 @@ export const ja: Dict = {
   genStages: {
     lyrics: '脚本家がタイトルと歌詞を執筆中',
     music: '作曲家がナンバーを作曲中',
+    actor: '俳優が舞台衣装に着替え中',
+    actorVideo: '俳優が歌うシーンを撮影中',
     vocal: '俳優がボーカルを録音中',
     poster: 'デザイナーがポスターを仕上げ中',
     done: 'まもなく開演です',
@@ -62,6 +64,7 @@ export const ja: Dict = {
 
   nowPlaying: 'NOW PLAYING',
   engineLive: '人の歌声 接続済み · ElevenLabs',
+  actorLive: '俳優動画 接続済み · fal.ai',
   engineDemo: 'デモ音源モード（AIボーカル未接続）',
   tabVideo: 'MV',
   makeVideo: '動画ファイルにする',

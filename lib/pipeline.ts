@@ -1,11 +1,12 @@
 // 제작 파이프라인: 가사 → 작곡·보컬 → 포스터. UI는 진행 상황만 구독합니다.
 import { providers } from '@/lib/providers';
 import { uid } from '@/lib/random';
+import { makePortrait, makeSingingClip, pickChorus, sliceAudio } from '@/lib/providers/actor';
 import type { Production, ProgressFn, StageInput } from '@/lib/types';
 
 const minDelay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function produceMusical(input: StageInput, onProgress: ProgressFn): Promise<Production> {
+export async function produceMusical(input: StageInput, onProgress: ProgressFn, opts: { actor?: boolean } = {}): Promise<Production> {
   onProgress('lyrics', 0);
   const [libretto] = await Promise.all([providers.lyrics.generate(input), minDelay(1600)]);
   onProgress('lyrics', 1);
@@ -17,9 +18,31 @@ export async function produceMusical(input: StageInput, onProgress: ProgressFn):
   ]);
   onProgress('vocal', 1);
 
+  // 배우 연출 (fal.ai 키가 있고 사진이 있을 때만). 실패해도 작품은 계속 만들어짐
+  let actorPortrait: Blob | undefined;
+  let actorVideo: Blob | undefined;
+  let actorClip: { start: number; end: number } | undefined;
+  let actorError: string | undefined;
+  if (opts.actor && input.photo) {
+    try {
+      onProgress('actor', 0);
+      actorPortrait = await makePortrait(input.photo, input.genre, input.vocal);
+      onProgress('actorVideo', 0);
+      const { audio: _a, ...meta } = song;
+      void _a;
+      actorClip = pickChorus(libretto, meta);
+      const clip = await sliceAudio(song.audio, actorClip.start, actorClip.end);
+      actorVideo = await makeSingingClip(actorPortrait, clip);
+    } catch (e) {
+      console.error(e);
+      actorError = (e as Error).message;
+      if (!actorVideo) actorClip = undefined;
+    }
+  }
+
   onProgress('poster', 0);
   const [poster, photoThumb, photoSmall] = await Promise.all([
-    providers.poster.createPoster(input, libretto),
+    providers.poster.createPoster(actorPortrait ? { ...input, photo: actorPortrait } : input, libretto),
     input.photo ? makeThumb(input.photo) : Promise.resolve(undefined),
     input.photo ? shrink(input.photo) : Promise.resolve(undefined),
     minDelay(1500),
@@ -29,7 +52,21 @@ export async function produceMusical(input: StageInput, onProgress: ProgressFn):
   const { photo, ...rest } = input;
   void photo;
   const { audio, ...songMeta } = song;
-  return { id: uid(), createdAt: new Date().toISOString(), input: rest, libretto, song: songMeta, audio, poster, photo: photoSmall, photoThumb };
+  return {
+    id: uid(),
+    createdAt: new Date().toISOString(),
+    input: rest,
+    libretto,
+    song: songMeta,
+    audio,
+    poster,
+    photo: photoSmall,
+    photoThumb,
+    actorPortrait,
+    actorVideo,
+    actorClip,
+    actorError,
+  };
 }
 
 async function makeThumb(photo: Blob, size = 160): Promise<string | undefined> {
