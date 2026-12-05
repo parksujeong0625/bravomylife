@@ -39,7 +39,8 @@ export async function publishShow(p: Production): Promise<{ id: string; url: str
   const r = await fetch('/api/shows', { method: 'POST', body: f });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error ?? `upload failed (${r.status})`);
-  return j;
+  // 링크는 지금 보고 있는 주소 기준으로 만듦
+  return { id: j.id, url: `${window.location.origin}/?show=${j.id}` };
 }
 
 export async function openShow(id: string): Promise<Production | null> {

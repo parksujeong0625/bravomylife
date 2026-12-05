@@ -71,7 +71,10 @@ export async function POST(req: Request) {
       files,
     });
     if (error) throw new Error(error.message);
-    const origin = new URL(req.url).origin;
+    // Render 등 프록시 뒤에서는 실제 주소를 x-forwarded-* 헤더로 알 수 있음
+    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+    const proto = req.headers.get('x-forwarded-proto') ?? 'https';
+    const origin = host ? `${proto}://${host}` : new URL(req.url).origin;
     return Response.json({ id, url: `${origin}/?show=${id}` });
   } catch (e) {
     return Response.json({ error: (e as Error).message, sql: /does not exist|Could not find the table/i.test((e as Error).message) ? SETUP_SQL : undefined }, { status: 500 });
