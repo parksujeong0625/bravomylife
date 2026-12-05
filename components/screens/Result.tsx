@@ -92,14 +92,14 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
     <div className="relative flex flex-1 flex-col">
       {/* 커튼 오프닝 */}
       <div className="pointer-events-none fixed inset-0 z-40 mx-auto flex max-w-[460px] overflow-hidden">
-        <div className="h-full w-1/2 animate-curtainL border-r-2 border-gold/60 bg-[repeating-linear-gradient(90deg,#15110e_0_14px,#231b15_14px_28px)] shadow-2xl" />
-        <div className="h-full w-1/2 animate-curtainR border-l-2 border-gold/60 bg-[repeating-linear-gradient(90deg,#231b15_0_14px,#15110e_14px_28px)] shadow-2xl" />
+        <div className="h-full w-1/2 animate-curtainL bg-[repeating-linear-gradient(90deg,#D92424_0_16px,#EE3030_16px_32px)] shadow-2xl" />
+        <div className="h-full w-1/2 animate-curtainR bg-[repeating-linear-gradient(90deg,#EE3030_0_16px,#D92424_16px_32px)] shadow-2xl" />
       </div>
 
       {/* 작품 타이틀 */}
       <section className="px-6 pt-2 text-center">
-        <p className="font-display text-[11px] tracking-[0.35em] text-gold/80">{t.nowPlaying}</p>
-        <h1 className="mt-2 font-serif text-[28px] font-bold leading-tight gold-text [text-wrap:balance]">{p.libretto.title}</h1>
+        <p className="inline-block rounded-full bg-casty-pink px-3 py-1 text-[11px] font-bold tracking-[0.2em] text-gold">{t.nowPlaying}</p>
+        <h1 className="mt-2 text-[26px] font-black leading-tight tracking-tight text-ivory [text-wrap:balance]">{p.libretto.title}</h1>
         <p className="mt-1 font-display text-[13px] italic text-ivory-dim">{p.libretto.subtitle}</p>
         <p className="mt-1 text-[12px] text-ivory-mute">
           {[t.genres[p.input.genre].name, t.vocals[p.input.vocal].name, p.song.key, p.song.bpm ? `${p.song.bpm} BPM` : ''].filter(Boolean).join(' · ')}
@@ -114,7 +114,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`h-10 rounded-full text-[14px] font-semibold transition ${tab === k ? 'bg-gold text-ink' : 'text-ivory-dim'}`}
+            className={`h-10 rounded-full text-[14px] font-semibold transition ${tab === k ? 'bg-white text-ivory shadow-sm' : 'text-ivory-dim'}`}
           >
             {k === 'video' ? t.tabVideo : k === 'poster' ? t.tabPoster : t.tabLyrics}
           </button>
@@ -126,7 +126,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
           <MusicVideo production={p} audio={audio} onToggle={toggle} playing={playing} notify={notify} />
         ) : tab === 'poster' ? (
           <div className="animate-rise">
-            <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-xl border border-gold/30 shadow-[0_30px_80px_-30px_rgba(212,175,55,.45)]">
+            <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-xl border border-gold/30 shadow-[0_30px_80px_-30px_rgba(238,48,48,.45)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={posterUrl} alt={p.libretto.title} className="block w-full" />
             </div>
@@ -181,7 +181,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
       </section>
 
       {/* 하단 플레이어 + 액션 */}
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[460px] border-t border-gold/20 bg-ink/90 px-5 pb-[calc(var(--safe-bottom)+14px)] pt-3 backdrop-blur-xl">
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[460px] border-t border-ink-line bg-white/95 px-5 pb-[calc(var(--safe-bottom)+14px)] pt-3 backdrop-blur-xl">
         <audio
           ref={audio}
           src={audioUrl}
@@ -198,7 +198,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
           <button
             onClick={toggle}
             aria-label={playing ? t.pause : t.play}
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gold-grad text-ink shadow-[0_0_30px_-6px_rgba(212,175,55,.8)] active:scale-95"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gold-grad text-white shadow-[0_0_30px_-6px_rgba(238,48,48,.8)] active:scale-95"
           >
             {playing ? (
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">

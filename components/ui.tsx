@@ -7,7 +7,7 @@ export function GoldButton({ className = '', children, ...p }: ButtonHTMLAttribu
   return (
     <button
       {...p}
-      className={`relative h-14 w-full overflow-hidden rounded-full bg-gold-grad px-6 text-[16px] font-bold tracking-wide text-ink shadow-[0_8px_30px_-8px_rgba(212,175,55,.6)] transition active:scale-[.98] disabled:opacity-40 disabled:shadow-none ${className}`}
+      className={`relative h-14 w-full overflow-hidden rounded-2xl bg-gold-grad px-6 text-[16px] font-bold tracking-wide text-white shadow-[0_8px_30px_-8px_rgba(238,48,48,.6)] transition active:scale-[.98] disabled:opacity-40 disabled:shadow-none ${className}`}
     >
       <span className="pointer-events-none absolute inset-0 animate-shimmer bg-[linear-gradient(110deg,transparent_30%,rgba(255,255,255,.45)_50%,transparent_70%)] bg-[length:200%_100%]" />
       <span className="relative flex items-center justify-center gap-2">{children}</span>
@@ -19,7 +19,7 @@ export function GhostButton({ className = '', children, ...p }: ButtonHTMLAttrib
   return (
     <button
       {...p}
-      className={`flex h-12 items-center justify-center gap-2 rounded-full border border-gold/40 px-5 text-[15px] font-semibold text-gold-light transition active:scale-[.98] active:bg-gold/10 disabled:opacity-40 ${className}`}
+      className={`flex h-12 items-center justify-center gap-2 rounded-2xl border border-ink-line bg-white px-5 text-[15px] font-semibold text-ivory transition active:scale-[.98] active:bg-ink-2 disabled:opacity-40 ${className}`}
     >
       {children}
     </button>
@@ -29,10 +29,11 @@ export function GhostButton({ className = '', children, ...p }: ButtonHTMLAttrib
 export function Header({ onHome, right }: { onHome?: () => void; right?: ReactNode }) {
   const { locale, setLocale, t } = useI18n();
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between bg-ink/70 px-5 pb-3 pt-[calc(var(--safe-top)+12px)] backdrop-blur-md">
-      <button onClick={onHome} className="flex min-w-0 shrink items-center gap-2" aria-label={t.brand}>
-        <Mask className="h-6 w-6 shrink-0 text-gold" />
-        <span className="whitespace-nowrap font-display text-[16px] font-bold tracking-[0.14em] gold-text">CASTY STAGE</span>
+    <header className="sticky top-0 z-30 flex items-center justify-between bg-white/85 px-5 pb-3 pt-[calc(var(--safe-top)+12px)] backdrop-blur-md">
+      <button onClick={onHome} className="flex min-w-0 shrink items-center gap-1.5" aria-label={t.brand}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="brand/casty-logo.png" alt="Casty" className="h-8 w-auto shrink-0 -rotate-3" />
+        <span className="whitespace-nowrap text-[17px] font-black tracking-tight text-ivory">Stage</span>
       </button>
       <div className="flex shrink-0 items-center gap-1">
         {right}
@@ -86,7 +87,7 @@ export function Toast({ message }: { message: string | null }) {
         message ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
       }`}
     >
-      <div className="max-w-sm rounded-2xl border border-gold/30 bg-ink-3/95 px-4 py-3 text-center text-[14px] text-ivory shadow-2xl backdrop-blur">
+      <div className="max-w-sm rounded-2xl bg-ivory/95 px-4 py-3 text-center text-[14px] text-white shadow-2xl backdrop-blur">
         {message}
       </div>
     </div>
@@ -206,5 +207,18 @@ export function StageArt({ lit = true, className = '' }: { lit?: boolean; classN
         </g>
       ))}
     </svg>
+  );
+}
+
+/** Casty 캐릭터 일러스트 (사업소개서 에셋) */
+export function CastyCharacters({ variant = 'seats', className = '' }: { variant?: 'seats' | 'lobby'; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={variant === 'seats' ? 'brand/characters-seats.webp' : 'brand/characters-lobby.webp'}
+      alt="Casty 캐릭터"
+      className={className}
+      draggable={false}
+    />
   );
 }

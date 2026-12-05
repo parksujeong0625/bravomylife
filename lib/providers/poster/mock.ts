@@ -12,7 +12,7 @@ const ACCENT: Record<GenreId, [number, number, number]> = {
   comedy: [232, 190, 90],
   drama: [196, 168, 120],
   fantasy: [150, 160, 220],
-  broadway: [212, 175, 55],
+  broadway: [238, 90, 80],
   rock: [200, 70, 50],
 };
 
@@ -46,7 +46,7 @@ export const mockPosterProvider: PosterProvider = {
     ctx.fillRect(0, 0, W, 260);
 
     drawFrame(ctx);
-    drawTexts(ctx, input, libretto);
+    drawTexts(ctx, input, libretto, await loadLogo());
     drawGrain(ctx);
 
     return await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/jpeg', 0.9));
@@ -96,7 +96,7 @@ async function drawPhoto(ctx: CanvasRenderingContext2D, photo: Blob, h: number, 
   const d = data.data;
   const stops = [
     [8, 7, 6],
-    [70, 48, 18],
+    [78, 16, 18],
     [accent[0] * 0.75, accent[1] * 0.7, accent[2] * 0.5],
     [246, 232, 196],
   ];
@@ -127,7 +127,7 @@ export function drawSpotlightScene(ctx: CanvasRenderingContext2D, h: number, acc
   ctx.save();
   const beam = ctx.createLinearGradient(0, 0, 0, h);
   beam.addColorStop(0, 'rgba(255,236,190,0.55)');
-  beam.addColorStop(1, 'rgba(212,175,55,0.05)');
+  beam.addColorStop(1, 'rgba(238,48,48,0.05)');
   ctx.fillStyle = beam;
   ctx.beginPath();
   ctx.moveTo(W / 2 - 60, 0);
@@ -178,19 +178,19 @@ export function drawSpotlightScene(ctx: CanvasRenderingContext2D, h: number, acc
 
 function goldGrad(ctx: CanvasRenderingContext2D, y0: number, y1: number) {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
-  g.addColorStop(0, '#F8E7AE');
-  g.addColorStop(0.45, '#D4AF37');
-  g.addColorStop(1, '#8F6D1A');
+  g.addColorStop(0, '#FFFFFF');
+  g.addColorStop(0.6, '#FFF1F0');
+  g.addColorStop(1, '#FFC9C4');
   return g;
 }
 
 function drawFrame(ctx: CanvasRenderingContext2D) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(212,175,55,0.9)';
+  ctx.strokeStyle = 'rgba(238,48,48,0.9)';
   ctx.lineWidth = 3;
   ctx.strokeRect(36, 36, W - 72, H - 72);
   ctx.lineWidth = 1.2;
-  ctx.strokeStyle = 'rgba(212,175,55,0.55)';
+  ctx.strokeStyle = 'rgba(238,48,48,0.55)';
   ctx.strokeRect(50, 50, W - 100, H - 100);
   // 아르데코 코너 부채꼴
   const corners: [number, number, number][] = [
@@ -203,7 +203,7 @@ function drawFrame(ctx: CanvasRenderingContext2D) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(r);
-    ctx.strokeStyle = 'rgba(212,175,55,0.85)';
+    ctx.strokeStyle = 'rgba(238,48,48,0.85)';
     ctx.lineWidth = 1.5;
     for (const rad of [26, 44, 62]) {
       ctx.beginPath();
@@ -258,18 +258,29 @@ function wrapTitle(ctx: CanvasRenderingContext2D, text: string, maxW: number): s
   return [text.slice(0, mid), text.slice(mid)];
 }
 
-function drawTexts(ctx: CanvasRenderingContext2D, input: StageInput, lib: Libretto) {
+function drawTexts(ctx: CanvasRenderingContext2D, input: StageInput, lib: Libretto, logo: HTMLImageElement | null) {
   const t = dictionaries[input.locale];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  // 상단 크레딧
-  ctx.fillStyle = '#D4AF37';
-  ctx.font = '700 26px "Playfair Display", serif';
-  spaced(ctx, 'CASTY STAGE PRESENTS', W / 2, 120, 9);
+  // 상단: Casty 로고 + PRESENTS
+  if (logo) {
+    const lh = 64;
+    const lw = (logo.width / logo.height) * lh;
+    ctx.drawImage(logo, W / 2 - lw - 8, 72, lw, lh);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 24px "Playfair Display", serif';
+    ctx.textAlign = 'left';
+    spaced(ctx, 'PRESENTS', W / 2 + 8 + 80, 116, 6);
+    ctx.textAlign = 'center';
+  } else {
+    ctx.fillStyle = '#EE3030';
+    ctx.font = '700 26px "Playfair Display", serif';
+    spaced(ctx, 'CASTY PRESENTS', W / 2, 120, 9);
+  }
   ctx.fillStyle = 'rgba(245,238,220,0.75)';
   ctx.font = 'italic 400 26px "Playfair Display", serif';
-  ctx.fillText(lib.subtitle, W / 2, 162);
+  ctx.fillText(lib.subtitle, W / 2, 176);
 
   // 작품명 — 너비에 맞춰 자동 크기
   const serif = `"Noto Serif KR", "Noto Serif JP", "Playfair Display", serif`;
@@ -298,7 +309,7 @@ function drawTexts(ctx: CanvasRenderingContext2D, input: StageInput, lib: Libret
   ctx.fillText(lib.tagline, W / 2, titleBottom + 74);
 
   // 구분선 + 다이아몬드
-  ctx.strokeStyle = 'rgba(212,175,55,0.7)';
+  ctx.strokeStyle = 'rgba(238,48,48,0.7)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(W / 2 - 220, titleBottom + 120);
@@ -306,7 +317,7 @@ function drawTexts(ctx: CanvasRenderingContext2D, input: StageInput, lib: Libret
   ctx.moveTo(W / 2 + 16, titleBottom + 120);
   ctx.lineTo(W / 2 + 220, titleBottom + 120);
   ctx.stroke();
-  ctx.fillStyle = '#D4AF37';
+  ctx.fillStyle = '#EE3030';
   ctx.beginPath();
   ctx.moveTo(W / 2, titleBottom + 110);
   ctx.lineTo(W / 2 + 9, titleBottom + 120);
@@ -321,7 +332,7 @@ function drawTexts(ctx: CanvasRenderingContext2D, input: StageInput, lib: Libret
   const name = input.heroName.trim() || '—';
   ctx.fillText(`${t.starring}  ${name}`, W / 2, titleBottom + 186);
 
-  ctx.fillStyle = 'rgba(212,175,55,0.85)';
+  ctx.fillStyle = 'rgba(238,48,48,0.85)';
   ctx.font = '700 20px "Playfair Display", serif';
   const d = new Date();
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
@@ -336,4 +347,14 @@ function drawGrain(ctx: CanvasRenderingContext2D) {
     ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
   }
   ctx.restore();
+}
+
+let logoCache: Promise<HTMLImageElement | null> | null = null;
+export function loadLogo(): Promise<HTMLImageElement | null> {
+  return (logoCache ??= new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = 'brand/casty-logo.png';
+  }));
 }

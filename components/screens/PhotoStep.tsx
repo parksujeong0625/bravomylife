@@ -48,7 +48,7 @@ export default function PhotoStep({ draft, setDraft, onBack, onNext }: Props) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={draft.photoUrl} alt="" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-4 bg-[radial-gradient(60%_50%_at_50%_30%,rgba(212,175,55,.16),transparent)]">
+              <div className="flex h-full flex-col items-center justify-center gap-4 bg-[radial-gradient(60%_50%_at_50%_30%,rgba(238,48,48,.16),transparent)]">
                 <svg viewBox="0 0 64 64" className="h-16 w-16 text-gold/80" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <circle cx="32" cy="24" r="10" />
                   <path d="M14 54c2-10 9-16 18-16s16 6 18 16" />

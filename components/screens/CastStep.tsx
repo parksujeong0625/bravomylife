@@ -35,7 +35,7 @@ export default function CastStep({ draft, setDraft, onBack, onNext }: Props) {
                 aria-checked={on}
                 onClick={() => setDraft((d) => ({ ...d, genre: g }))}
                 className={`relative flex min-h-[104px] flex-col items-start gap-2 rounded-2xl border p-4 text-left transition active:scale-[.98] ${
-                  on ? 'border-gold bg-gold/10 shadow-[0_0_24px_-8px_rgba(212,175,55,.7)]' : 'border-ink-line bg-ink-2'
+                  on ? 'border-gold bg-gold/10 shadow-[0_0_24px_-8px_rgba(238,48,48,.7)]' : 'border-ink-line bg-ink-2'
                 }`}
               >
                 <GenreIcon id={g} className={`h-7 w-7 ${on ? 'text-gold-light' : 'text-gold/70'}`} />
@@ -44,7 +44,7 @@ export default function CastStep({ draft, setDraft, onBack, onNext }: Props) {
                 {on && (
                   <svg viewBox="0 0 20 20" className="absolute right-3 top-3 h-5 w-5 text-gold">
                     <circle cx="10" cy="10" r="9" fill="currentColor" />
-                    <path d="M6 10l3 3 5-6" stroke="#0B0A09" strokeWidth="2" fill="none" />
+                    <path d="M6 10l3 3 5-6" stroke="#FFFFFF" strokeWidth="2" fill="none" />
                   </svg>
                 )}
               </button>

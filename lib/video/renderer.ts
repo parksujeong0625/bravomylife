@@ -2,7 +2,7 @@
 // 외부 API 없이 동작하며, 이후 AI 영상(립싱크 등)으로 교체해도 같은 Result 화면에서 재생하면 됩니다.
 import type { GenreId, Production } from '@/lib/types';
 import { dictionaries } from '@/lib/i18n';
-import { drawSpotlightScene } from '@/lib/providers/poster/mock';
+import { drawSpotlightScene, loadLogo } from '@/lib/providers/poster/mock';
 
 export const VW = 720;
 export const VH = 1280;
@@ -13,7 +13,7 @@ const ACCENT: Record<GenreId, string> = {
   comedy: '240,200,100',
   drama: '220,190,140',
   fantasy: '160,170,240',
-  broadway: '241,215,138',
+  broadway: '255,120,110',
   rock: '230,90,60',
 };
 
@@ -28,6 +28,7 @@ interface Particle {
 export interface VideoAssets {
   bg: HTMLCanvasElement; // 듀오톤 처리된 배경 (사진 또는 무대)
   poster: HTMLImageElement;
+  logo: HTMLImageElement | null;
   particles: Particle[];
   lines: { id: string; text: string; singer: 'A' | 'B' | 'AB'; section: string; start: number; end: number }[];
 }
@@ -69,7 +70,7 @@ export async function prepareAssets(p: Production): Promise<VideoAssets> {
     v: Math.random() * 18 + 6,
     ph: Math.random() * Math.PI * 2,
   }));
-  return { bg, poster, particles, lines };
+  return { bg, poster, logo: await loadLogo(), particles, lines };
 }
 
 export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: VideoAssets, t: number) {
@@ -142,11 +143,11 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
   }
 
   // ── 프레임 라인
-  ctx.strokeStyle = 'rgba(212,175,55,0.75)';
+  ctx.strokeStyle = 'rgba(238,48,48,0.75)';
   ctx.lineWidth = 2;
   ctx.strokeRect(24, 24, VW - 48, VH - 48);
   ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(212,175,55,0.35)';
+  ctx.strokeStyle = 'rgba(238,48,48,0.35)';
   ctx.strokeRect(34, 34, VW - 68, VH - 68);
 
   ctx.textAlign = 'center';
@@ -156,9 +157,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
     // ── 오프닝 타이틀
     const k = Math.min(1, t / 1.5);
     ctx.globalAlpha = k;
-    ctx.fillStyle = '#D4AF37';
+    ctx.fillStyle = '#EE3030';
     ctx.font = '700 22px "Playfair Display", serif';
-    ctx.fillText('C A S T Y   S T A G E   P R E S E N T S', VW / 2, VH * 0.36);
+    if (a.logo) {
+      const lh = 56;
+      const lw = (a.logo.width / a.logo.height) * lh;
+      ctx.drawImage(a.logo, VW / 2 - lw / 2, VH * 0.36 - 70, lw, lh);
+    }
+    ctx.fillText('P R E S E N T S', VW / 2, VH * 0.36 + 10);
     titleBlock(ctx, p.libretto.title, VH * 0.48, 72, 1);
     ctx.fillStyle = 'rgba(245,238,220,0.8)';
     ctx.font = 'italic 400 26px "Playfair Display", serif';
@@ -174,7 +180,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
     ctx.shadowBlur = 50;
     ctx.drawImage(a.poster, (VW - pw) / 2, VH * 0.14, pw, ph);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#F1D78A';
+    ctx.fillStyle = '#FFFFFF';
     ctx.font = `700 54px ${SERIF}`;
     ctx.fillText('BRAVO!', VW / 2, VH * 0.14 + ph + 90);
     ctx.fillStyle = '#F5EEDC';
@@ -183,9 +189,11 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
     ctx.globalAlpha = 1;
   } else {
     // ── 상단: 작품명 + 섹션
-    ctx.fillStyle = 'rgba(212,175,55,0.9)';
-    ctx.font = '700 18px "Playfair Display", serif';
-    ctx.fillText('CASTY STAGE', VW / 2, 82);
+    if (a.logo) {
+      const lh = 40;
+      const lw = (a.logo.width / a.logo.height) * lh;
+      ctx.drawImage(a.logo, VW / 2 - lw / 2, 50, lw, lh);
+    }
     ctx.fillStyle = 'rgba(245,238,220,0.85)';
     ctx.font = `700 26px ${SERIF}`;
     ctx.fillText(p.libretto.title, VW / 2, 120, VW - 120);
@@ -203,7 +211,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
         const label = cur.singer === 'AB' ? t2.singerAB : cur.singer === 'A' ? t2.singerA('duet') : t2.singerB;
         ctx.font = '600 18px sans-serif';
         const w = ctx.measureText(label).width + 28;
-        ctx.fillStyle = cur.singer === 'B' ? 'rgba(90,15,20,0.9)' : 'rgba(212,175,55,0.25)';
+        ctx.fillStyle = cur.singer === 'B' ? 'rgba(90,15,20,0.9)' : 'rgba(238,48,48,0.25)';
         roundRect(ctx, VW / 2 - w / 2, VH * 0.695 - 4, w, 30, 15);
         ctx.fillStyle = '#F5EEDC';
         ctx.fillText(label, VW / 2, VH * 0.695 + 17);
@@ -235,9 +243,9 @@ function titleBlock(ctx: CanvasRenderingContext2D, text: string, y: number, size
     ctx.font = `700 ${s}px ${SERIF}`;
   }
   const g = ctx.createLinearGradient(0, y - s, 0, y);
-  g.addColorStop(0, '#F8E7AE');
-  g.addColorStop(0.5, '#D4AF37');
-  g.addColorStop(1, '#8F6D1A');
+  g.addColorStop(0, '#FFFFFF');
+  g.addColorStop(0.6, '#FFF1F0');
+  g.addColorStop(1, '#FFC9C4');
   ctx.globalAlpha = alpha;
   ctx.fillStyle = g;
   ctx.fillText(text, VW / 2, y);
@@ -296,8 +304,8 @@ function karaoke(ctx: CanvasRenderingContext2D, text: string, y: number, size: n
       ctx.rect(x0, ry - size, fw, size * 1.4);
       ctx.clip();
       const g = ctx.createLinearGradient(0, ry - size, 0, ry);
-      g.addColorStop(0, '#FFF1C9');
-      g.addColorStop(1, '#D4AF37');
+      g.addColorStop(0, '#FF6B5E');
+      g.addColorStop(1, '#EE3030');
       ctx.fillStyle = g;
       ctx.fillText(r, VW / 2, ry);
       ctx.restore();
@@ -314,7 +322,7 @@ function curtains(ctx: CanvasRenderingContext2D, cover: number) {
     for (let k = 0; k <= 10; k++) g.addColorStop(k / 10, k % 2 ? '#241b15' : '#120e0b');
     ctx.fillStyle = g;
     ctx.fillRect(x, 0, w, VH);
-    ctx.fillStyle = '#D4AF37';
+    ctx.fillStyle = '#EE3030';
     ctx.fillRect(side === 0 ? x + w - 3 : x, 0, 3, VH);
   }
 }
@@ -338,7 +346,7 @@ function duotone(ctx: CanvasRenderingContext2D, accent: string) {
   const d = data.data;
   const stops = [
     [8, 7, 6],
-    [70, 48, 18],
+    [78, 16, 18],
     [ar * 0.75, ag * 0.7, ab * 0.5],
     [246, 232, 196],
   ];

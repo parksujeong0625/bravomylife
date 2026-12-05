@@ -121,7 +121,7 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
         onClick={onToggle}
         disabled={rec !== null}
         style={{ width: 'min(300px, max(200px, calc((100dvh - 430px) * 0.5625)))' }}
-        className="relative mx-auto block aspect-[9/16] overflow-hidden rounded-2xl border border-gold/30 bg-ink-2 shadow-[0_30px_80px_-30px_rgba(212,175,55,.45)]"
+        className="relative mx-auto block aspect-[9/16] overflow-hidden rounded-2xl border border-gold/30 bg-ink-2 shadow-[0_30px_80px_-30px_rgba(238,48,48,.45)]"
         aria-label={playing ? t.pause : t.play}
       >
         <canvas ref={canvas} width={VW} height={VH} className="h-full w-full" />
@@ -141,7 +141,7 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
       <div className="mx-auto mt-4 max-w-[300px] space-y-2">
         {rec !== null ? (
           <div className="rounded-full border border-gold/40 p-1">
-            <div className="flex h-10 items-center justify-center rounded-full bg-gold/10 text-[14px] text-gold-light" style={{ background: `linear-gradient(90deg, rgba(212,175,55,.3) ${rec}%, transparent ${rec}%)` }}>
+            <div className="flex h-10 items-center justify-center rounded-full bg-gold/10 text-[14px] text-gold-light" style={{ background: `linear-gradient(90deg, rgba(238,48,48,.3) ${rec}%, transparent ${rec}%)` }}>
               ● {t.recording(rec)}
             </div>
           </div>

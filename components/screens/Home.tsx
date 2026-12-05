@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import type { GenreId } from '@/lib/types';
-import { GenreIcon, GhostButton, GoldButton, StageArt } from '../ui';
+import { CastyCharacters, GenreIcon, GhostButton, GoldButton } from '../ui';
 
 const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 'rock'];
 
@@ -19,21 +19,16 @@ export default function Home({ onStart, onLibrary }: { onStart: () => void; onLi
     <div className="flex flex-1 flex-col pb-[calc(var(--safe-bottom)+28px)]">
       {/* 히어로: 마키 조명이 둘러싼 무대 */}
       <section className="relative px-5 pt-2">
-        <div className="relative overflow-hidden rounded-[28px] border border-gold/25 bg-ink-2">
-          <div className="absolute inset-x-4 top-3 z-10 flex justify-between">
-            {Array.from({ length: 14 }, (_, i) => (
-              <span key={i} className="bulb" style={{ animationDelay: `${(i % 4) * 0.4}s` }} />
-            ))}
+        <div className="relative overflow-hidden rounded-[28px] border border-ink-line bg-white">
+          <div className="px-5 pb-1 pt-6 text-center">
+            <span className="inline-block rounded-full bg-gold px-3.5 py-1.5 text-[13px] font-bold text-white">{t.slogan}</span>
           </div>
-          <StageArt className="block w-full" />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/80 to-transparent px-6 pb-5 pt-16 text-center">
-            <p className="font-display text-[12px] italic tracking-[0.3em] text-gold/80">{t.slogan}</p>
-          </div>
+          <CastyCharacters variant="seats" className="block w-full" />
         </div>
       </section>
 
       <section className="animate-rise px-6 pt-7 text-center">
-        <h1 className="whitespace-pre-line font-serif text-[30px] font-bold leading-[1.25] text-ivory [text-wrap:balance]">{t.heroLead}</h1>
+        <h1 className="whitespace-pre-line text-[28px] font-black leading-[1.3] tracking-tight text-ivory [text-wrap:balance]">{t.heroLead}</h1>
         <p className="mx-auto mt-4 max-w-[340px] text-[15px] leading-relaxed text-ivory-dim">{t.heroSub}</p>
       </section>
 
@@ -70,13 +65,13 @@ export default function Home({ onStart, onLibrary }: { onStart: () => void; onLi
 
       {/* 진행 방법 */}
       <section className="px-6 pt-9">
-        <div className="gold-line mb-6 opacity-60" />
-        <h2 className="mb-4 text-center font-serif text-[18px] font-bold text-ivory">{t.howTitle}</h2>
+        <div className="gold-line mb-6" />
+        <h2 className="mb-4 text-center text-[18px] font-black text-ivory">{t.howTitle}</h2>
         <ol className="grid grid-cols-4 gap-2">
           {t.how.map((h, i) => (
             <li key={h} className="flex flex-col items-center gap-2 text-center">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/50 font-display text-[15px] text-gold">
-                {['I', 'II', 'III', 'IV'][i]}
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-casty-pink text-[15px] font-black text-gold">
+                {i + 1}
               </span>
               <span className="text-[12px] leading-snug text-ivory-dim">{h}</span>
             </li>
