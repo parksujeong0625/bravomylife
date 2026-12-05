@@ -1,8 +1,6 @@
+// "내 작품"은 이 기기(IndexedDB)에 저장. 다른 사람과 공유되는 작품은 갤러리(lib/shows.ts, Supabase)에 올라감.
 import { localRepository } from './local';
-import { supabaseRepository } from './supabase';
 import type { ProductionRepository } from './types';
 
-const hasSupabase = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-
-export const repository: ProductionRepository = hasSupabase ? supabaseRepository : localRepository;
+export const repository: ProductionRepository = localRepository;
 export type { ProductionRepository };

@@ -1,0 +1,79 @@
+// 갤러리: 공개된 뮤지컬 목록(GET) / 올리기(POST, multipart)
+import { BUCKET, ensureBucket, publicUrl, SETUP_SQL, supabase, type ShowRow } from '@/lib/server/supabase';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 120;
+
+const FILE_KINDS = ['audio', 'poster', 'photo', 'actorPortrait', 'actorVideo'] as const;
+const EXT: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+
+export async function GET(req: Request) {
+  const sb = supabase();
+  const status = new URL(req.url).searchParams.has('status');
+  if (!sb) return Response.json(status ? { ready: false } : { ready: false, shows: [] }, { headers: { 'cache-control': 'no-store' } });
+  const { data, error } = await sb
+    .from('shows')
+    .select('id,created_at,title,subtitle,genre,vocal,hero_name,likes,files')
+    .eq('hidden', false)
+    .order('created_at', { ascending: false })
+    .limit(status ? 1 : 60);
+  if (error) {
+    const missing = /relation .*shows.* does not exist|Could not find the table/i.test(error.message);
+    return Response.json({ ready: false, setupNeeded: missing, error: error.message, sql: missing ? SETUP_SQL : undefined }, { status: status ? 200 : 500 });
+  }
+  if (status) return Response.json({ ready: true }, { headers: { 'cache-control': 'no-store' } });
+  const shows = (data as Pick<ShowRow, 'id' | 'created_at' | 'title' | 'subtitle' | 'genre' | 'vocal' | 'hero_name' | 'likes' | 'files'>[]).map((r) => ({
+    id: r.id,
+    createdAt: r.created_at,
+    title: r.title,
+    subtitle: r.subtitle,
+    genre: r.genre,
+    vocal: r.vocal,
+    heroName: r.hero_name,
+    likes: r.likes,
+    posterUrl: r.files?.poster ? publicUrl(sb, r.files.poster) : null,
+    hasActorVideo: !!r.files?.actorVideo,
+  }));
+  return Response.json({ ready: true, shows }, { headers: { 'cache-control': 'no-store' } });
+}
+
+export async function POST(req: Request) {
+  const sb = supabase();
+  if (!sb) return Response.json({ error: 'Supabase not configured' }, { status: 501 });
+  try {
+    await ensureBucket(sb);
+    const form = await req.formData();
+    const meta = JSON.parse(String(form.get('meta')));
+    const id = crypto.randomUUID();
+    const files: Record<string, string> = {};
+    for (const kind of FILE_KINDS) {
+      const f = form.get(kind) as Blob | null;
+      if (!f || !f.size) continue;
+      const path = `${id}/${kind}.${EXT[f.type] ?? 'bin'}`;
+      const { error } = await sb.storage.from(BUCKET).upload(path, f, { contentType: f.type || undefined, upsert: true });
+      if (error) throw new Error(`upload ${kind}: ${error.message}`);
+      files[kind] = path;
+    }
+    if (!files.audio || !files.poster) throw new Error('audio and poster are required');
+    const { error } = await sb.from('shows').insert({
+      id,
+      title: String(meta.libretto?.title ?? '').slice(0, 120),
+      subtitle: meta.libretto?.subtitle ?? '',
+      tagline: meta.libretto?.tagline ?? '',
+      genre: meta.input?.genre,
+      vocal: meta.input?.vocal,
+      hero_name: String(meta.input?.heroName ?? '').slice(0, 40),
+      locale: meta.input?.locale,
+      libretto: meta.libretto,
+      song: meta.song,
+      actor_clip: meta.actorClip ?? null,
+      files,
+    });
+    if (error) throw new Error(error.message);
+    const origin = new URL(req.url).origin;
+    return Response.json({ id, url: `${origin}/?show=${id}` });
+  } catch (e) {
+    return Response.json({ error: (e as Error).message, sql: /does not exist|Could not find the table/i.test((e as Error).message) ? SETUP_SQL : undefined }, { status: 500 });
+  }
+}

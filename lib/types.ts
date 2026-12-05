@@ -73,6 +73,11 @@ export interface Production {
   photoThumb?: string; // 작은 dataURL (목록 썸네일용)
   /** Supabase 등 원격 저장 시 공개 URL */
   remote?: { audioUrl?: string; posterUrl?: string; shareUrl?: string };
+  /** 갤러리에 올린 경우 */
+  published?: { id: string; url: string };
+  /** 갤러리/공유 링크로 연 다른 사람의 작품 */
+  fromGallery?: boolean;
+  likes?: number;
 }
 
 export type PipelineStage = 'lyrics' | 'music' | 'vocal' | 'actor' | 'actorVideo' | 'poster' | 'done';

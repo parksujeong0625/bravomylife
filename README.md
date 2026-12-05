@@ -66,11 +66,16 @@ supabase/schema.sql       # 테이블 + RLS 정책
 
 결과 화면의 첫 탭. 노래에 맞춰 9:16 세로 영상이 실시간 상영됩니다(커튼 오프닝 → 타이틀 → 사진 + 서치라이트 + 노래방식 가사 → 포스터 커튼콜). `영상 파일로 만들기`는 캔버스와 오디오를 MediaRecorder로 녹화해 MP4(지원 브라우저) 또는 WebM으로 저장·공유합니다. 렌더러는 `lib/video/renderer.ts`. 이후 사진 속 인물이 실제로 노래하는 AI 립싱크 영상으로 바꾸려면 같은 탭에서 생성된 영상 파일을 재생하도록 교체하면 됩니다.
 
-## Supabase
+## 갤러리 · 공유 링크 (Supabase)
 
-1. `supabase/schema.sql` 실행
-2. Storage에 공개 버킷 `productions` 생성
-3. `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 설정 → 자동으로 Supabase 저장소 사용, 공유 링크(`/?show=<id>`) 활성화
+"지금 공연 중인 뮤지컬" 갤러리와 작품별 공유 링크(`/?show=<id>`). 서버 라우트(`app/api/shows`)가 Supabase를 사용하고, 키는 서버에만 둡니다.
+
+1. Supabase 프로젝트 생성 → SQL Editor에 `supabase/schema.sql` 붙여넣고 Run
+2. Render Environment: `SUPABASE_URL`(Project URL), `SUPABASE_SERVICE_ROLE_KEY`(service_role 또는 secret 키)
+3. Storage 버킷 `shows`는 첫 업로드 때 자동 생성(공개)
+4. 부적절한 작품은 Table Editor에서 `hidden`을 true로
+
+"내 작품"은 기기(IndexedDB)에 저장되고, 사용자가 "갤러리에 올리기"를 누른 작품만 공개됩니다.
 
 ## 언어 추가
 

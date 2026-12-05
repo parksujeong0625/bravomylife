@@ -2,16 +2,32 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { actorReady } from '@/lib/providers/actor';
+import { listShows, showsReady, type ShowCard } from '@/lib/shows';
+import { ShowTile } from './Gallery';
 import type { GenreId } from '@/lib/types';
 import { CastyCharacters, GenreIcon, GhostButton, GoldButton } from '../ui';
 
 const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 'rock'];
 
-export default function Home({ onStart, onLibrary }: { onStart: () => void; onLibrary: () => void }) {
+export default function Home({
+  onStart,
+  onLibrary,
+  onOpenShow,
+  onGallery,
+}: {
+  onStart: () => void;
+  onLibrary: () => void;
+  onOpenShow: (id: string) => void;
+  onGallery: () => void;
+}) {
   const { t } = useI18n();
   const [live, setLive] = useState<boolean | null>(null);
   const [actor, setActor] = useState(false);
+  const [shows, setShows] = useState<ShowCard[]>([]);
   useEffect(() => {
+    showsReady().then((ok) => {
+      if (ok) listShows().then((s) => setShows(s.slice(0, 8)));
+    });
     actorReady().then(setActor);
     fetch('/api/music', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { ready: false }))
@@ -58,6 +74,25 @@ export default function Home({ onStart, onLibrary }: { onStart: () => void; onLi
           </p>
         )}
       </section>
+
+      {/* 지금 공연 중 (갤러리) */}
+      {shows.length > 0 && (
+        <section className="pt-9">
+          <div className="mb-3 flex items-end justify-between px-6">
+            <h2 className="text-[18px] font-black text-ivory">{t.galleryTitle}</h2>
+            <button onClick={onGallery} className="text-[13px] font-bold text-gold">
+              {t.galleryAll} →
+            </button>
+          </div>
+          <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-6">
+            {shows.map((s) => (
+              <div key={s.id} className="w-[132px] shrink-0 snap-start">
+                <ShowTile show={s} onOpen={onOpenShow} genreName={t.genres[s.genre as GenreId]?.name ?? s.genre} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 장르 리본 */}
       <section className="pt-9">

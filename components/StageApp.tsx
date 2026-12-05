@@ -13,6 +13,8 @@ import CastStep from './screens/CastStep';
 import Generating from './screens/Generating';
 import Result from './screens/Result';
 import Library from './screens/Library';
+import Gallery from './screens/Gallery';
+import { likeShow, openShow, publishShow, showsReady } from '@/lib/shows';
 
 export interface Draft {
   photo: Blob | null;
@@ -25,7 +27,7 @@ export interface Draft {
   actorVideo: boolean; // 립싱크 영상 추가 (유료, 선택)
 }
 
-type Screen = 'home' | 'photo' | 'story' | 'cast' | 'generating' | 'result' | 'library';
+type Screen = 'home' | 'photo' | 'story' | 'cast' | 'generating' | 'result' | 'library' | 'gallery';
 
 const emptyDraft: Draft = { photo: null, photoUrl: null, heroName: '', theme: '', story: '', genre: 'broadway', vocal: 'female', actorVideo: false };
 
@@ -40,6 +42,7 @@ function App() {
   const [withActor, setWithActor] = useState(false);
   const [withVideo, setWithVideo] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [gallery, setGallery] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const notify = useCallback((m: string) => {
@@ -53,18 +56,36 @@ function App() {
     window.scrollTo({ top: 0 });
   };
 
-  // 공유 링크(?show=id)로 들어온 경우 작품 열기
+  // 공유 링크(?show=id)로 들어온 경우 갤러리에서 작품 열기
   useEffect(() => {
+    showsReady().then(setGallery);
     const id = new URLSearchParams(window.location.search).get('show');
-    if (!id) return;
-    repository.get(id).then((p) => {
-      if (p) {
-        setProduction(p);
-        setSavedIds((s) => new Set(s).add(p.id));
-        setScreen('result');
-      }
-    });
+    if (id) openFromGallery(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const openFromGallery = async (id: string) => {
+    notify(t.openingShow);
+    const p = await openShow(id);
+    if (!p) return notify(t.showNotFound);
+    setProduction(p);
+    go('result');
+  };
+
+  const publish = async () => {
+    if (!production) return null;
+    const pub = await publishShow(production);
+    const next = { ...production, published: pub };
+    setProduction(next);
+    if (savedIds.has(next.id)) repository.save(next).catch(() => {});
+    return pub;
+  };
+
+  const like = async () => {
+    if (!production?.published) return;
+    const n = await likeShow(production.published.id);
+    if (n !== null) setProduction({ ...production, likes: n });
+  };
 
   const start = async () => {
     go('generating');
@@ -114,16 +135,24 @@ function App() {
         <Header
           onHome={() => go('home')}
           right={
-            screen !== 'library' ? (
-              <button onClick={() => go('library')} className="h-9 whitespace-nowrap rounded-full px-2.5 text-[13px] text-ivory-dim active:bg-ink-3">
-                {t.libraryTitle}
-              </button>
-            ) : null
+            <>
+              {gallery && screen !== 'gallery' && (
+                <button onClick={() => go('gallery')} className="h-9 whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-gold active:bg-ink-3">
+                  {t.galleryNav}
+                </button>
+              )}
+              {screen !== 'library' && (
+                <button onClick={() => go('library')} className="h-9 whitespace-nowrap rounded-full px-2.5 text-[13px] text-ivory-dim active:bg-ink-3">
+                  {t.libraryTitle}
+                </button>
+              )}
+            </>
           }
         />
       )}
       <main className="flex flex-1 flex-col">
-        {screen === 'home' && <Home onStart={() => go('photo')} onLibrary={() => go('library')} />}
+        {screen === 'home' && <Home onStart={() => go('photo')} onLibrary={() => go('library')} onOpenShow={openFromGallery} onGallery={() => go('gallery')} />}
+        {screen === 'gallery' && <Gallery onOpen={openFromGallery} onCreate={newShow} />}
         {screen === 'photo' && <PhotoStep draft={draft} setDraft={setDraft} onBack={() => go('home')} onNext={() => go('story')} />}
         {screen === 'story' && <StoryStep draft={draft} setDraft={setDraft} onBack={() => go('photo')} onNext={() => go('cast')} />}
         {screen === 'cast' && <CastStep draft={draft} setDraft={setDraft} onBack={() => go('story')} onNext={start} />}
@@ -147,6 +176,8 @@ function App() {
             onNew={newShow}
             notify={notify}
             canRemake={draft.heroName !== '' || draft.story !== ''}
+            onPublish={gallery ? publish : undefined}
+            onLike={like}
           />
         )}
         {screen === 'library' && (

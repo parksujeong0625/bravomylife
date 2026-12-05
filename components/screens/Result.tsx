@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { copyText, downloadBlob, safeFilename, snsLinks } from '@/lib/share';
-import { repository } from '@/lib/storage';
 import type { Production } from '@/lib/types';
 import { GhostButton, GoldButton } from '../ui';
 import MusicVideo from '../MusicVideo';
@@ -15,16 +14,20 @@ interface Props {
   onRemake: () => void;
   onNew: () => void;
   notify: (m: string) => void;
+  onPublish?: () => Promise<{ id: string; url: string } | null>;
+  onLike?: () => void;
 }
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export default function Result({ production: p, saved, canRemake, onSave, onRemake, onNew, notify }: Props) {
+export default function Result({ production: p, saved, canRemake, onSave, onRemake, onNew, notify, onPublish, onLike }: Props) {
   const { t } = useI18n();
   const [tab, setTab] = useState<'video' | 'poster' | 'lyrics'>('video');
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [sheet, setSheet] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [liked, setLiked] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const lineRefs = useRef<Record<string, HTMLLIElement | null>>({});
 
@@ -77,12 +80,42 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
     }
   };
 
-  const shareUrl = p.remote?.shareUrl ?? repository.shareUrl(p) ?? (typeof window !== 'undefined' ? window.location.href.split('#')[0] : '');
+  const shareUrl = p.published?.url ?? (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
   const shareText = t.shareText(p.libretto.title);
   const name = safeFilename(p.libretto.title);
 
   const audioExt = p.audio.type.includes('mpeg') ? 'mp3' : 'wav';
-  const hasShowLink = !!(p.remote?.shareUrl ?? repository.shareUrl(p));
+  const hasShowLink = !!p.published;
+
+  /** 링크 보내기: 공유창 → 안 되면 복사 */
+  const sendLink = async (url: string) => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: p.libretto.title, text: shareText, url });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+    }
+    notify((await copyText(`${shareText} ${url}`)) ? t.copied : t.blockedToast);
+  };
+
+  const publishAndSend = async () => {
+    if (p.published) return sendLink(p.published.url);
+    if (!onPublish) return;
+    setPublishing(true);
+    try {
+      const pub = await onPublish();
+      if (pub) {
+        notify(t.published);
+        await sendLink(pub.url);
+      }
+    } catch (e) {
+      notify((e as Error).message.slice(0, 120));
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   /** 노래 파일(+포스터)을 그대로 보냄 — 링크가 아니라 실제 노래가 전달되도록 */
   const shareSong = async () => {
@@ -271,10 +304,24 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
           <Action onClick={() => setSheet(true)} label={t.share}>
             <path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6" />
           </Action>
-          <Action onClick={onRemake} label={t.remake} disabled={!canRemake}>
-            <path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" />
-          </Action>
-          <Action onClick={onNew} label={t.newShow}>
+          {p.fromGallery ? (
+            <Action
+              onClick={() => {
+                if (liked) return;
+                setLiked(true);
+                onLike?.();
+              }}
+              label={`${t.like} ${p.likes ?? 0}`}
+              disabled={liked}
+            >
+              <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={liked ? 'currentColor' : 'none'} />
+            </Action>
+          ) : (
+            <Action onClick={onRemake} label={t.remake} disabled={!canRemake}>
+              <path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" />
+            </Action>
+          )}
+          <Action onClick={onNew} label={p.fromGallery ? t.makeMine : t.newShow}>
             <path d="M12 5v14M5 12h14" />
           </Action>
         </div>
@@ -291,8 +338,16 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-line" />
             <h2 className="text-center font-serif text-[18px] font-bold text-ivory">{t.shareTitle}</h2>
+            {(onPublish || p.published) && (
+              <div className="mt-5">
+                <GoldButton onClick={publishAndSend} disabled={publishing}>
+                  {publishing ? t.publishing : p.published ? t.sendLink : t.publish}
+                </GoldButton>
+                <p className="mt-1.5 text-center text-[12px] text-ivory-mute">{t.publishHint}</p>
+              </div>
+            )}
             <div className="mt-5 space-y-2">
-              <GoldButton onClick={shareSong}>
+              <GoldButton onClick={shareSong} className={onPublish || p.published ? '!bg-none !bg-ivory !shadow-none' : ''}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9 18V5l11-2v13" />
                   <circle cx="6" cy="18" r="3" />
