@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
-import { copyText, downloadBlob, nativeShare, safeFilename, snsLinks } from '@/lib/share';
+import { copyText, downloadBlob, safeFilename, snsLinks } from '@/lib/share';
 import { repository } from '@/lib/storage';
 import type { Production } from '@/lib/types';
 import { GhostButton, GoldButton } from '../ui';
@@ -79,10 +79,25 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
   const shareText = t.shareText(p.libretto.title);
   const name = safeFilename(p.libretto.title);
 
-  const doNativeShare = async () => {
-    const file = new File([p.poster], `${name}.jpg`, { type: 'image/jpeg' });
-    const ok = await nativeShare({ title: p.libretto.title, text: shareText, url: shareUrl, files: [file] });
-    if (!ok) notify(t.blockedToast);
+  const audioExt = p.audio.type.includes('mpeg') ? 'mp3' : 'wav';
+  const hasShowLink = !!(p.remote?.shareUrl ?? repository.shareUrl(p));
+
+  /** 노래 파일(+포스터)을 그대로 보냄 — 링크가 아니라 실제 노래가 전달되도록 */
+  const shareSong = async () => {
+    const song = new File([p.audio], `${name}.${audioExt}`, { type: p.audio.type || 'audio/mpeg' });
+    const poster = new File([p.poster], `${name}.jpg`, { type: 'image/jpeg' });
+    const can = (files: File[]) => !!navigator.canShare?.({ files });
+    const files = can([song, poster]) ? [song, poster] : can([song]) ? [song] : null;
+    if (files && navigator.share) {
+      try {
+        await navigator.share({ title: p.libretto.title, text: shareText, files });
+        return;
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return;
+      }
+    }
+    if (downloadBlob(p.audio, `${name}.${audioExt}`)) notify(t.songSavedInstead);
+    else notify(t.blockedToast);
   };
 
   const timingStart = p.song.timings[0]?.start ?? 0;
@@ -255,39 +270,59 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
           <div
             role="dialog"
             aria-label={t.shareTitle}
-            className="w-full max-w-[460px] animate-rise rounded-t-[28px] border-t border-gold/30 bg-ink-2 px-6 pb-[calc(var(--safe-bottom)+24px)] pt-3"
+            className="max-h-[90dvh] w-full max-w-[460px] animate-rise overflow-y-auto rounded-t-[28px] bg-white px-6 pb-[calc(var(--safe-bottom)+24px)] pt-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-line" />
             <h2 className="text-center font-serif text-[18px] font-bold text-ivory">{t.shareTitle}</h2>
-            <div className="mt-5 grid grid-cols-4 gap-3 text-center">
-              <ShareIcon label="SNS" onClick={doNativeShare}>
-                <path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6" />
-              </ShareIcon>
-              <ShareLink label="X" href={snsLinks(shareUrl, shareText).x}>
-                <path d="M4 4l16 16M20 4L4 20" />
-              </ShareLink>
-              <ShareLink label="Facebook" href={snsLinks(shareUrl, shareText).facebook}>
-                <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" />
-              </ShareLink>
-              <ShareLink label="LINE" href={snsLinks(shareUrl, shareText).line}>
-                <path d="M12 4c5 0 9 3 9 7s-4 7-9 7l-4 3v-3.5C5 16 3 13.7 3 11c0-4 4-7 9-7z" />
-              </ShareLink>
-            </div>
-            <div className="mt-6 space-y-2">
+            <div className="mt-5 space-y-2">
+              <GoldButton onClick={shareSong}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 18V5l11-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="17" cy="16" r="3" />
+                </svg>
+                {t.shareSong}
+              </GoldButton>
+              <p className="text-center text-[12px] text-ivory-mute">{t.shareSongHint}</p>
               <GhostButton
                 className="w-full"
-                onClick={async () => notify((await copyText(`${shareText} ${shareUrl}`)) ? t.copied : t.blockedToast)}
+                onClick={() => {
+                  setSheet(false);
+                  setTab('video');
+                  notify(t.shareVideoHint);
+                }}
               >
-                {t.copyLink}
+                {t.shareVideoCta}
               </GhostButton>
               <div className="grid grid-cols-2 gap-2">
                 <GhostButton onClick={() => !downloadBlob(p.poster, `${name}.jpg`) && notify(t.blockedToast)}>{t.downloadPoster}</GhostButton>
-                <GhostButton onClick={() => !downloadBlob(p.audio, `${name}.wav`) && notify(t.blockedToast)}>{t.downloadSong}</GhostButton>
+                <GhostButton onClick={() => !downloadBlob(p.audio, `${name}.${audioExt}`) && notify(t.blockedToast)}>{t.downloadSong}</GhostButton>
               </div>
-              <GoldButton onClick={() => setSheet(false)} className="mt-2 h-12">
+            </div>
+
+            <div className="mt-6 border-t border-ink-line pt-4">
+              <p className="mb-3 text-[13px] font-bold text-ivory">{hasShowLink ? t.linkShow : t.linkApp}</p>
+              <div className="grid grid-cols-4 gap-3 text-center">
+                <ShareLink label="X" href={snsLinks(shareUrl, shareText).x}>
+                  <path d="M4 4l16 16M20 4L4 20" />
+                </ShareLink>
+                <ShareLink label="Facebook" href={snsLinks(shareUrl, shareText).facebook}>
+                  <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" />
+                </ShareLink>
+                <ShareLink label="LINE" href={snsLinks(shareUrl, shareText).line}>
+                  <path d="M12 4c5 0 9 3 9 7s-4 7-9 7l-4 3v-3.5C5 16 3 13.7 3 11c0-4 4-7 9-7z" />
+                </ShareLink>
+                <ShareIcon label={t.copyLink} onClick={async () => notify((await copyText(`${shareText} ${shareUrl}`)) ? t.copied : t.blockedToast)}>
+                  <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+                </ShareIcon>
+              </div>
+              {!hasShowLink && <p className="mt-3 text-[12px] leading-relaxed text-ivory-mute">{t.linkNote}</p>}
+            </div>
+            <div className="mt-4">
+              <GhostButton onClick={() => setSheet(false)} className="w-full">
                 OK
-              </GoldButton>
+              </GhostButton>
             </div>
           </div>
         </div>
@@ -310,7 +345,7 @@ function Action({ onClick, label, disabled, children }: { onClick: () => void; l
 function ShareIcon({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button onClick={onClick} className="flex flex-col items-center gap-2">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 text-gold-light active:bg-gold/10">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-2 text-ivory active:bg-ink-3">
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           {children}
         </svg>
@@ -323,7 +358,7 @@ function ShareIcon({ label, onClick, children }: { label: string; onClick: () =>
 function ShareLink({ label, href, children }: { label: string; href: string; children: React.ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-2">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 text-gold-light active:bg-gold/10">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-2 text-ivory active:bg-ink-3">
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           {children}
         </svg>

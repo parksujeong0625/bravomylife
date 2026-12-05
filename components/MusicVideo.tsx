@@ -157,7 +157,7 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
               onClick={async () => {
                 const file = new File([video.blob], `${name}.${video.ext}`, { type: video.blob.type });
                 const ok = await nativeShare({ title: p.libretto.title, text: t.shareText(p.libretto.title), files: [file] });
-                if (!ok) notify(t.blockedToast);
+                if (!ok && !downloadBlob(video.blob, `${name}.${video.ext}`)) notify(t.blockedToast);
               }}
             >
               {t.shareVideo}

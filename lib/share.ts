@@ -17,14 +17,11 @@ export function downloadBlob(blob: Blob, filename: string): boolean {
 export async function nativeShare(data: { title: string; text: string; url?: string; files?: File[] }): Promise<boolean> {
   try {
     if (!navigator.share) return false;
-    if (data.files && navigator.canShare && !navigator.canShare({ files: data.files })) {
-      const { files, ...rest } = data;
-      void files;
-      await navigator.share(rest);
-    } else await navigator.share(data);
+    // 파일 공유가 안 되면 링크만 보내지 않고 실패로 돌려 UI가 저장으로 대체하게 함
+    if (data.files?.length && !navigator.canShare?.({ files: data.files })) return false;
+    await navigator.share(data);
     return true;
   } catch (e) {
-    // 사용자가 취소한 경우도 true 처리
     return (e as Error)?.name === 'AbortError';
   }
 }
