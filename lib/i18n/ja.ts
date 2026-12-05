@@ -82,6 +82,7 @@ export const ja: Dict = {
   linkShow: '作品リンク',
   linkNote: 'リンクではアプリのみ紹介されます。曲は「曲を送る」で送ってください',
   songSavedInstead: 'ファイル共有に対応していないため、曲を保存しました',
+  actorTitle: '舞台の上のわたし',
   tabLyrics: '歌詞',
   tabPoster: 'ポスター',
   play: '再生',

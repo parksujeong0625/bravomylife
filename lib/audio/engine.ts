@@ -18,8 +18,8 @@ interface GenreMusic {
 export const GENRE_MUSIC: Record<GenreId, GenreMusic> = {
   romance: { bpm: 138, meter: 3, minor: false, root: 65, keyName: 'F major', prog: [0, 5, 3, 4], swing: 0, style: 'romance' },
   comedy: { bpm: 152, meter: 4, minor: false, root: 60, keyName: 'C major', prog: [0, 5, 1, 4], swing: 0.3, style: 'comedy' },
-  drama: { bpm: 78, meter: 4, minor: false, root: 62, keyName: 'D major', prog: [0, 4, 5, 3], swing: 0, style: 'drama' },
-  fantasy: { bpm: 96, meter: 4, minor: true, root: 64, keyName: 'E minor', prog: [0, 5, 2, 6], swing: 0, style: 'fantasy' },
+  drama: { bpm: 100, meter: 4, minor: false, root: 62, keyName: 'D major', prog: [0, 4, 5, 3], swing: 0, style: 'drama' },
+  fantasy: { bpm: 104, meter: 4, minor: true, root: 64, keyName: 'E minor', prog: [0, 5, 2, 6], swing: 0, style: 'fantasy' },
   broadway: { bpm: 128, meter: 4, minor: false, root: 58, keyName: 'B♭ major', prog: [0, 5, 1, 4], swing: 0.18, style: 'broadway' },
   rock: { bpm: 142, meter: 4, minor: true, root: 57, keyName: 'A minor', prog: [0, 5, 2, 6], swing: 0, style: 'rock' },
 };
@@ -66,8 +66,9 @@ export async function renderMusical(opts: RenderOptions): Promise<RenderResult> 
   const lines = opts.libretto.sections.flatMap((s, si) =>
     s.lines.map((l, li) => ({ ...l, section: s.type, si, li })),
   );
-  const introBars = 2;
-  const outroBars = 3;
+  // 약 30초 길이에 맞춰 인트로·아웃트로를 짧게
+  const introBars = g.meter === 3 ? 3 : 1;
+  const outroBars = g.meter === 3 ? 3 : 2;
   const totalBars = introBars + lines.length * 2 + outroBars;
   const duration = totalBars * bar + 2.5; // 잔향 꼬리
   const timings: LineTiming[] = lines.map((l, i) => ({

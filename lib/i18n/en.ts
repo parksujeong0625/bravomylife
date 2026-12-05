@@ -82,6 +82,7 @@ export const en: Dict = {
   linkShow: 'Show link',
   linkNote: "Links only introduce the app. Use 'Send the song' to send your song",
   songSavedInstead: 'File sharing isn’t supported here, so the song was saved instead',
+  actorTitle: 'Me on stage',
   tabLyrics: 'Lyrics',
   tabPoster: 'Poster',
   play: 'Play',

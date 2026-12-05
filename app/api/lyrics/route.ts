@@ -10,7 +10,7 @@ Return ONLY JSON matching:
 {"title":string,"subtitle":string,"tagline":string,
  "sections":[{"type":"verse"|"prechorus"|"chorus"|"bridge"|"finale","label":string,
    "lines":[{"id":string,"text":string,"singer":"A"|"B"|"AB"}]}]}
-Rules: 5 sections (verse, chorus, verse, chorus(repeat), finale), 4 lines each (finale 2).
+Rules: a ~30-second number with 2 sections: verse (2 lines), then chorus (4 lines, the title hook).
 Lines are singable, 8–16 syllables. Write in the requested locale. For non-duet use singer "A" only.`;
 
 export async function POST(req: Request) {

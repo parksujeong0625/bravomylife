@@ -36,7 +36,7 @@ function buildPrompt(input: Omit<StageInput, 'photo'>, lib: Libretto) {
     `An original musical theatre song titled "${lib.title}".`,
     `Style: ${STYLE[input.genre]}.`,
     `Vocals: ${VOCAL[input.vocal]}, singing in ${LANG[input.locale]}.`,
-    'Short instrumental intro, sing the lyrics below exactly in order, end with a big final note.',
+    'A complete short musical number of about 30 seconds: 2-second intro, sing the lyrics below exactly once in order, end with a big final note.',
     '',
     'Lyrics:',
     lyrics,
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     body: JSON.stringify({
       model_id: process.env.ELEVENLABS_MUSIC_MODEL || 'music_v2_5',
       prompt: buildPrompt(input, libretto),
-      music_length_ms: 100_000,
+      music_length_ms: Number(process.env.MUSIC_LENGTH_MS) || 30_000,
     }),
   });
   } catch (e) {

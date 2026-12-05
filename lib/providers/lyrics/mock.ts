@@ -87,19 +87,16 @@ export const mockLyricsProvider: LyricsProvider = {
     const mk = (texts: string[][], singers: LyricLine['singer'][]): LyricLine[] =>
       texts.map((variants, i) => ({
         id: `l${n++}`,
-        text: fill(pick(rng, variants), vars),
+        text: ((x) => x.charAt(0).toUpperCase() + x.slice(1))(fill(pick(rng, variants), vars)),
         singer: duet ? singers[i] ?? 'AB' : 'A',
       }));
 
     const labels = dictionaries[input.locale].sectionLabels;
     const chorusLines = mk(bank.chorus, ['A', 'B', 'AB', 'AB']);
+    // 약 30초 넘버: 짧은 1절(2줄, 장소 + 나의 기억) → 후렴(4줄)
     const sections: LyricSection[] = [
-      { type: 'verse', label: labels.verse, lines: mk(bank.verse1, ['A', 'A', 'A', 'A']) },
+      { type: 'verse', label: labels.verse, lines: mk([bank.verse1[0], bank.verse1[2]], ['A', 'B']) },
       { type: 'chorus', label: labels.chorus, lines: chorusLines },
-      { type: 'verse', label: dictionaries[input.locale].verse2, lines: mk(bank.verse2, ['B', 'B', 'B', 'B']) },
-      // 후렴 반복: 같은 가사, 새 id
-      { type: 'chorus', label: labels.chorus, lines: chorusLines.map((l) => ({ ...l, id: `l${n++}` })) },
-      { type: 'finale', label: labels.finale, lines: mk(bank.finale, ['AB', 'AB']) },
     ];
 
     // 실제 API처럼 약간의 지연
