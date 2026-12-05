@@ -1,5 +1,5 @@
 // 갤러리: 공개된 뮤지컬 목록(GET) / 올리기(POST, multipart)
-import { BUCKET, ensureBucket, publicUrl, SETUP_SQL, supabase, type ShowRow } from '@/lib/server/supabase';
+import { BUCKET, ensureBucket, keyKind, publicUrl, SETUP_SQL, supabase, type ShowRow } from '@/lib/server/supabase';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     .limit(status ? 1 : 60);
   if (error) {
     const missing = /relation .*shows.* does not exist|Could not find the table/i.test(error.message);
-    return Response.json({ ready: false, setupNeeded: missing, error: error.message, sql: missing ? SETUP_SQL : undefined }, { status: status ? 200 : 500 });
+    return Response.json({ ready: false, setupNeeded: missing, error: error.message, keyKind: keyKind(), sql: missing ? SETUP_SQL : undefined }, { status: status ? 200 : 500 });
   }
   if (status) return Response.json({ ready: true }, { headers: { 'cache-control': 'no-store' } });
   const shows = (data as Pick<ShowRow, 'id' | 'created_at' | 'title' | 'subtitle' | 'genre' | 'vocal' | 'hero_name' | 'likes' | 'files'>[]).map((r) => ({

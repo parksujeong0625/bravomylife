@@ -63,3 +63,13 @@ export const SETUP_SQL = `create table if not exists public.shows (
 );
 alter table public.shows enable row level security;
 create index if not exists shows_recent_idx on public.shows (created_at desc) where hidden = false;`;
+
+/** 진단용: 키 값 자체는 숨기고 종류만 */
+export function keyKind(): string {
+  const k = supabaseConfig()?.key ?? '';
+  if (!k) return 'none';
+  if (k.startsWith('sb_secret_')) return `sb_secret (len ${k.length})`;
+  if (k.startsWith('sb_publishable_')) return 'sb_publishable — 이 키는 공개용이라 안 돼요. Secret key를 넣어주세요';
+  if (k.startsWith('eyJ')) return `legacy JWT (len ${k.length})`;
+  return `unknown format (len ${k.length}, starts '${k.slice(0, 3)}')`;
+}
