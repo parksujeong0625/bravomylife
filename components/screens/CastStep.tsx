@@ -1,5 +1,7 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { actorReady } from '@/lib/providers/actor';
 import type { GenreId, VocalId } from '@/lib/types';
 import type { Draft } from '../StageApp';
 import { GenreIcon, GoldButton, StepBar, VocalIcon } from '../ui';
@@ -16,6 +18,10 @@ interface Props {
 
 export default function CastStep({ draft, setDraft, onBack, onNext }: Props) {
   const { t } = useI18n();
+  const [actor, setActor] = useState(false);
+  useEffect(() => {
+    actorReady().then(setActor);
+  }, []);
   return (
     <div className="flex flex-1 flex-col">
       <StepBar step={3} total={3} onBack={onBack} />
@@ -76,6 +82,23 @@ export default function CastStep({ draft, setDraft, onBack, onNext }: Props) {
           })}
         </div>
       </section>
+
+      {actor && draft.photo && (
+        <section className="px-6 pb-4">
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-ink-line bg-white p-4">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 accent-[#EE3030]"
+              checked={draft.actorVideo}
+              onChange={(e) => setDraft((d) => ({ ...d, actorVideo: e.target.checked }))}
+            />
+            <span>
+              <span className="block text-[15px] font-bold text-ivory">{t.actorVideoToggle}</span>
+              <span className="mt-0.5 block text-[12.5px] text-ivory-mute">{t.actorVideoToggleHint}</span>
+            </span>
+          </label>
+        </section>
+      )}
 
       <div className="mt-auto px-6 pb-[calc(var(--safe-bottom)+24px)] pt-2">
         <GoldButton onClick={onNext}>

@@ -22,11 +22,12 @@ export interface Draft {
   story: string;
   genre: GenreId;
   vocal: VocalId;
+  actorVideo: boolean; // 립싱크 영상 추가 (유료, 선택)
 }
 
 type Screen = 'home' | 'photo' | 'story' | 'cast' | 'generating' | 'result' | 'library';
 
-const emptyDraft: Draft = { photo: null, photoUrl: null, heroName: '', theme: '', story: '', genre: 'broadway', vocal: 'female' };
+const emptyDraft: Draft = { photo: null, photoUrl: null, heroName: '', theme: '', story: '', genre: 'broadway', vocal: 'female', actorVideo: false };
 
 function App() {
   const { t, locale } = useI18n();
@@ -37,6 +38,7 @@ function App() {
   const [progress, setProgress] = useState<{ stage: PipelineStage; ratio: number }>({ stage: 'lyrics', ratio: 0 });
   const [error, setError] = useState<string | null>(null);
   const [withActor, setWithActor] = useState(false);
+  const [withVideo, setWithVideo] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -70,11 +72,12 @@ function App() {
     setProgress({ stage: 'lyrics', ratio: 0 });
     const actor = !!draft.photo && (await actorReady());
     setWithActor(actor);
+    setWithVideo(actor && draft.actorVideo);
     try {
       const p = await produceMusical(
         { locale, heroName: draft.heroName, theme: draft.theme, story: draft.story, genre: draft.genre, vocal: draft.vocal, photo: draft.photo },
         (stage, ratio) => setProgress({ stage, ratio }),
-        { actor },
+        { actor, actorVideo: actor && draft.actorVideo },
       );
       if (p.actorError) notify(`배우 영상은 이번에 만들지 못했어요: ${p.actorError.slice(0, 80)}`);
       setProduction(p);
@@ -128,6 +131,7 @@ function App() {
           <Generating
             stage={progress.stage}
             withActor={withActor}
+            withVideo={withVideo}
             ratio={progress.ratio}
             error={error}
             onRetry={start}

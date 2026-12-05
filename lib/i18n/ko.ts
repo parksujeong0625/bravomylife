@@ -82,6 +82,8 @@ export const ko = {
   linkNote: "링크로는 앱만 소개돼요. 노래는 위의 '노래 보내기'로 보내주세요",
   songSavedInstead: '노래 파일 공유를 지원하지 않아 파일로 저장했어요',
   actorTitle: '무대 위의 나',
+  actorVideoToggle: '배우가 노래하는 영상도 만들기',
+  actorVideoToggleHint: '후렴 10초를 사진 속 내가 직접 불러요 · 1편당 약 800원 추가',
   tabLyrics: '가사',
   tabPoster: '포스터',
   play: '재생',

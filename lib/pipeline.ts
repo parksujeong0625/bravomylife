@@ -6,7 +6,7 @@ import type { Production, ProgressFn, StageInput } from '@/lib/types';
 
 const minDelay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function produceMusical(input: StageInput, onProgress: ProgressFn, opts: { actor?: boolean } = {}): Promise<Production> {
+export async function produceMusical(input: StageInput, onProgress: ProgressFn, opts: { actor?: boolean; actorVideo?: boolean } = {}): Promise<Production> {
   onProgress('lyrics', 0);
   const [libretto] = await Promise.all([providers.lyrics.generate(input), minDelay(1600)]);
   onProgress('lyrics', 1);
@@ -27,12 +27,14 @@ export async function produceMusical(input: StageInput, onProgress: ProgressFn, 
     try {
       onProgress('actor', 0);
       actorPortrait = await makePortrait(input.photo, input.genre, input.vocal);
-      onProgress('actorVideo', 0);
-      const { audio: _a, ...meta } = song;
-      void _a;
-      actorClip = pickChorus(libretto, meta);
-      const clip = await sliceAudio(song.audio, actorClip.start, actorClip.end);
-      actorVideo = await makeSingingClip(actorPortrait, clip);
+      if (opts.actorVideo) {
+        onProgress('actorVideo', 0);
+        const { audio: _a, ...meta } = song;
+        void _a;
+        actorClip = pickChorus(libretto, meta);
+        const clip = await sliceAudio(song.audio, actorClip.start, actorClip.end);
+        actorVideo = await makeSingingClip(actorPortrait, clip);
+      }
     } catch (e) {
       console.error(e);
       actorError = (e as Error).message;

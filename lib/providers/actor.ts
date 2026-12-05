@@ -33,8 +33,8 @@ export function makePortrait(photo: Blob, genre: GenreId, vocal: VocalId) {
   return post(f);
 }
 
-/** 첫 후렴 구간(최대 maxSec초)을 고름 */
-export function pickChorus(lib: Libretto, song: Omit<Song, 'audio'>, maxSec = 20) {
+/** 첫 후렴 구간(기본 최대 10초 — 립싱크 영상은 초당 과금이라 짧게)을 고름 */
+export function pickChorus(lib: Libretto, song: Omit<Song, 'audio'>, maxSec = 10) {
   const chorus = lib.sections.find((s) => s.type === 'chorus') ?? lib.sections[0];
   const ids = new Set(chorus.lines.map((l) => l.id));
   const ts = song.timings.filter((x) => ids.has(x.lineId));

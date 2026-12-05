@@ -83,6 +83,8 @@ export const ja: Dict = {
   linkNote: 'リンクではアプリのみ紹介されます。曲は「曲を送る」で送ってください',
   songSavedInstead: 'ファイル共有に対応していないため、曲を保存しました',
   actorTitle: '舞台の上のわたし',
+  actorVideoToggle: '歌うシーンの動画も作る',
+  actorVideoToggleHint: 'サビ10秒を写真のわたしが歌います · 1本あたり約0.56ドル追加',
   tabLyrics: '歌詞',
   tabPoster: 'ポスター',
   play: '再生',
