@@ -43,7 +43,7 @@ function buildPrompt(input: Omit<StageInput, 'photo'>, lib: Libretto) {
     `An original musical theatre song titled "${lib.title}".`,
     `Style: ${STYLE[input.genre]}.`,
     `Vocals: ${VOCAL[input.vocal]}, singing in ${LANG[input.locale]}.`,
-    'A complete short musical number of about 30 seconds with lead vocals singing from the first second. Sing every lyric line below exactly once in order (not instrumental), end with a big final note.',
+    'A complete short musical number of about 30 seconds with full band accompaniment and a singer performing a clear melody from the first second. Sing every lyric line below exactly once in order, end with a big final note.',
     '',
     'Lyrics:',
     lyrics,
@@ -128,26 +128,26 @@ function buildPlan(input: Omit<StageInput, 'photo'>, lib: Libretto) {
   });
   // 가사 안 지시는 중괄호 {…} (ElevenLabs 형식). 괄호()는 가사로 불릴 수 있어 쓰지 않음
   const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '{male voice} ' : s === 'B' ? '{female voice} ' : '{both together} ');
-  const lead = input.vocal === 'male' ? '{male lead vocal sings every line}' : input.vocal === 'female' ? '{female lead vocal sings every line}' : '{duet vocals sing every line}';
   return {
     sectionMs,
     totalMs: sectionMs.reduce((a, b) => a + b, 0),
     // music_v2 / v2_5 형식: 구간(chunk) 목록 — 첫 chunk가 바로 가사로 시작해 전주가 없음
     composition_plan: {
       chunks: lib.sections.map((s, i) => ({
-        text: `[${TAG[s.type] ?? s.type}]\n${lead}\n` + s.lines.map((l) => singer(l.singer) + l.text).join('\n'),
+        text: `[${TAG[s.type] ?? s.type}]\n` + s.lines.map((l) => singer(l.singer) + l.text).join('\n'),
         duration_ms: sectionMs[i],
         positive_styles: [
           style,
           vocal,
           `sung in ${LANG[input.locale]}`,
           'musical theatre',
-          'lead vocals clearly singing the lyrics',
+          'full band and orchestra accompaniment',
+          'melodic singing with a clear tune',
           ...(i === 0 ? ['vocals start on the very first beat, no intro'] : []),
           ...(s.type === 'chorus' ? ['big emotional chorus'] : []),
           ...(i === lib.sections.length - 1 ? ['ends on a long powerful final note'] : []),
         ],
-        negative_styles: ['instrumental', 'instrumental intro', 'long intro', 'no vocals', 'humming only', 'spoken word'],
+        negative_styles: ['a cappella', 'chanting', 'spoken word', 'long instrumental intro'],
       })),
     },
   };
