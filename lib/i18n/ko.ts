@@ -107,7 +107,7 @@ export const ko = {
   partnerPick: '사진 고르기',
   partnerChange: '다른 사진',
   partnerCard: '나의 상대역',
-  galleryNav: '공연 중',
+  galleryNav: '갤러리',
   galleryTitle: '지금 공연 중인 뮤지컬',
   gallerySub: '사람들이 무대에 올린 인생 뮤지컬',
   galleryEmpty: '아직 올라온 공연이 없어요. 첫 주인공이 되어보세요!',

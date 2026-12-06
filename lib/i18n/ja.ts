@@ -108,7 +108,7 @@ export const ja: Dict = {
   partnerPick: '写真を選ぶ',
   partnerChange: '別の写真',
   partnerCard: 'わたしの相手役',
-  galleryNav: '上演中',
+  galleryNav: 'ギャラリー',
   galleryTitle: 'いま上演中のミュージカル',
   gallerySub: 'みんなが舞台に上げた人生ミュージカル',
   galleryEmpty: 'まだ公演がありません。最初の主人公になろう！',

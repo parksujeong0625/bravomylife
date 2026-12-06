@@ -108,7 +108,7 @@ export const en: Dict = {
   partnerPick: 'Choose photo',
   partnerChange: 'Change photo',
   partnerCard: 'Your co-star',
-  galleryNav: 'Now playing',
+  galleryNav: 'Gallery',
   galleryTitle: 'Musicals on stage now',
   gallerySub: 'Life musicals people have staged',
   galleryEmpty: 'No shows yet. Be the first star!',
