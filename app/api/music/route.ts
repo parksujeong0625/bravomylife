@@ -116,20 +116,21 @@ function buildPlan(input: Omit<StageInput, 'photo'>, lib: Libretto) {
   return {
     sectionMs,
     totalMs: sectionMs.reduce((a, b) => a + b, 0),
+    // music_v2 / v2_5 형식: 구간(chunk) 목록 — 첫 chunk가 바로 가사로 시작해 전주가 없음
     composition_plan: {
-      positive_global_styles: [style, vocal, `sung in ${LANG[input.locale]}`, 'musical theatre', 'vocals start immediately'],
-      negative_global_styles: ['long instrumental intro', 'instrumental only', 'spoken word'],
-      sections: lib.sections.map((s, i) => ({
-        section_name: TAG[s.type] ?? s.type,
-        positive_local_styles:
-          i === 0
-            ? ['vocals enter on the first beat, no intro']
-            : s.type === 'chorus'
-              ? ['big emotional chorus', i === lib.sections.length - 1 ? 'ends on a long powerful final note' : 'soaring']
-              : [],
-        negative_local_styles: i === 0 ? ['instrumental intro'] : [],
+      chunks: lib.sections.map((s, i) => ({
+        text: `[${TAG[s.type] ?? s.type}]\n` + s.lines.map((l) => singer(l.singer) + l.text).join('\n'),
         duration_ms: sectionMs[i],
-        lines: s.lines.map((l) => singer(l.singer) + l.text),
+        positive_styles: [
+          style,
+          vocal,
+          `sung in ${LANG[input.locale]}`,
+          'musical theatre',
+          ...(i === 0 ? ['vocals start on the very first beat, no intro'] : []),
+          ...(s.type === 'chorus' ? ['big emotional chorus'] : []),
+          ...(i === lib.sections.length - 1 ? ['ends on a long powerful final note'] : []),
+        ],
+        negative_styles: ['instrumental intro', 'long intro', 'instrumental only', 'spoken word'],
       })),
     },
   };
