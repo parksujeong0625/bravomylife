@@ -98,7 +98,7 @@ export async function POST(req: Request) {
   }
   // 노래가 만들어진 뒤에만 크레딧 차감 (실패하면 차감 안 함)
   const audio = await res.arrayBuffer();
-  if (gate) await consumeCredit(gate.user.id, gate.profile.credits);
+  if (gate) await consumeCredit(gate.user.id, gate.profile.credits, gate.profile.admin);
   return new Response(audio, {
     headers: {
       'content-type': res.headers.get('content-type') ?? 'audio/mpeg',
