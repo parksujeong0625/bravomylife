@@ -71,11 +71,14 @@ export async function POST(req: Request) {
 
   let res: Response;
   let usedPlan = true;
+  let planError = '';
   try {
     // 1순위: 구간별 계획 — 인트로 없이 첫 소절부터 바로 노래 (v2 이상은 구간 길이를 지킴)
     res = await call({ model_id: model, composition_plan: plan.composition_plan });
     if (!res.ok && res.status !== 401 && res.status !== 402 && res.status !== 429) {
-      // 계획 형식이 거부되면 프롬프트 방식으로 재시도
+      // 계획 형식이 거부되면 프롬프트 방식으로 재시도 (거부 이유는 헤더로 전달해 진단)
+      planError = `${res.status} ${(await res.text()).slice(0, 300)}`;
+      console.error('composition_plan rejected:', planError);
       usedPlan = false;
       res = await call({ model_id: model, prompt: buildPrompt(input, libretto), music_length_ms: plan.totalMs });
     }
@@ -94,6 +97,7 @@ export async function POST(req: Request) {
       'x-song-id': res.headers.get('song-id') ?? '',
       // 클라이언트가 가사 타이밍을 정확히 계산하도록 구간 길이 전달
       'x-sections': usedPlan ? JSON.stringify(plan.sectionMs) : '',
+      'x-plan-error': encodeURIComponent(planError),
     },
   });
 }
