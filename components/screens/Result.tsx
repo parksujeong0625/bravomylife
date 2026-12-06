@@ -156,6 +156,31 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
         </p>
       </section>
 
+      {/* 갤러리 올리기 — 결과 화면에서 바로 보이게 */}
+      {(onPublish || p.published) && !p.fromGallery && (
+        <div className="mx-6 mt-4">
+          <button
+            onClick={publishAndSend}
+            disabled={publishing}
+            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition active:scale-[.99] disabled:opacity-60 ${
+              p.published ? 'border border-ink-line bg-white' : 'bg-gold-grad text-white shadow-[0_10px_30px_-12px_rgba(238,48,48,.8)]'
+            }`}
+          >
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${p.published ? 'bg-casty-pink text-gold' : 'bg-white/20'}`}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {p.published ? <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /> : <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />}
+              </svg>
+            </span>
+            <span className="min-w-0">
+              <span className={`block text-[15px] font-black ${p.published ? 'text-ivory' : ''}`}>
+                {publishing ? t.publishing : p.published ? t.publishedCta : t.publishCta}
+              </span>
+              {!p.published && <span className="block text-[12px] text-white/85">{t.publishCtaSub}</span>}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* 탭 */}
       <div className="mx-6 mt-5 grid grid-cols-3 rounded-full border border-ink-line bg-ink-2 p-1" role="tablist">
         {(['video', 'poster', 'lyrics'] as const).map((k) => (

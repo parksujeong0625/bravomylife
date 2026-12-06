@@ -36,8 +36,14 @@ export const apiMusicProvider: MusicProvider = {
       if (!res.ok) throw new Error(await friendlyMusicError(res));
       const audio = await res.blob();
       const duration = await measureDuration(audio);
+      let sections: number[] | null = null;
+      try {
+        const h = res.headers.get('x-sections');
+        if (h) sections = JSON.parse(h);
+      } catch {}
       onProgress?.(1);
-      return { audio, duration, timings: estimateTimings(libretto, duration), bpm: 0, key: '', provider: 'api' };
+      const timings = sections ? planTimings(libretto, sections) : estimateTimings(libretto, duration);
+      return { audio, duration, timings, bpm: 0, key: '', provider: 'api' };
     } finally {
       clearInterval(timer);
     }
@@ -104,4 +110,24 @@ async function friendlyMusicError(res: Response): Promise<string> {
   else if (s === 502 || s === 504) msg = 'ElevenLabs 연결이 끊겼어요. 잠시 후 다시 시도해 주세요.';
   else msg = `노래 생성 중 오류가 났어요 (${s}).`;
   return `${msg}\n\n[상세] ${raw.slice(0, 300)}`;
+}
+
+/** 구간 길이를 알 때: 각 구간 안에서 글자 수 비례로 줄 배치 (인트로 없음) */
+export function planTimings(lib: Libretto, sectionMs: number[]) {
+  const out: { lineId: string; start: number; end: number }[] = [];
+  let t = 0;
+  lib.sections.forEach((s, i) => {
+    const span = (sectionMs[i] ?? 9000) / 1000;
+    const tail = i === lib.sections.length - 1 ? 1.2 : 0;
+    const w = s.lines.map((l) => Math.max(6, l.text.replace(/\s/g, '').length) + 4);
+    const total = w.reduce((a, b) => a + b, 0);
+    let c = t;
+    s.lines.forEach((l, k) => {
+      const d = (w[k] / total) * (span - tail);
+      out.push({ lineId: l.id, start: c, end: c + d });
+      c += d;
+    });
+    t += span;
+  });
+  return out;
 }

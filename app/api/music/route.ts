@@ -60,17 +60,25 @@ export async function POST(req: Request) {
   const input = JSON.parse(String(form.get('input'))) as Omit<StageInput, 'photo'>;
   const libretto = JSON.parse(String(form.get('libretto'))) as Libretto;
 
+  const model = process.env.ELEVENLABS_MUSIC_MODEL || 'music_v2_5';
+  const plan = buildPlan(input, libretto);
+  const call = (body: object) =>
+    fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'xi-api-key': key },
+      body: JSON.stringify(body),
+    });
+
   let res: Response;
+  let usedPlan = true;
   try {
-    res = await fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'xi-api-key': key },
-    body: JSON.stringify({
-      model_id: process.env.ELEVENLABS_MUSIC_MODEL || 'music_v2_5',
-      prompt: buildPrompt(input, libretto),
-      music_length_ms: Number(process.env.MUSIC_LENGTH_MS) || 30_000,
-    }),
-  });
+    // 1순위: 구간별 계획 — 인트로 없이 첫 소절부터 바로 노래 (v2 이상은 구간 길이를 지킴)
+    res = await call({ model_id: model, composition_plan: plan.composition_plan });
+    if (!res.ok && res.status !== 401 && res.status !== 402 && res.status !== 429) {
+      // 계획 형식이 거부되면 프롬프트 방식으로 재시도
+      usedPlan = false;
+      res = await call({ model_id: model, prompt: buildPrompt(input, libretto), music_length_ms: plan.totalMs });
+    }
   } catch (e) {
     return Response.json({ code: 'network', error: `ElevenLabs 서버에 연결하지 못했어요 (${(e as Error).message})` }, { status: 502 });
   }
@@ -84,6 +92,41 @@ export async function POST(req: Request) {
     headers: {
       'content-type': res.headers.get('content-type') ?? 'audio/mpeg',
       'x-song-id': res.headers.get('song-id') ?? '',
+      // 클라이언트가 가사 타이밍을 정확히 계산하도록 구간 길이 전달
+      'x-sections': usedPlan ? JSON.stringify(plan.sectionMs) : '',
     },
   });
+}
+
+/** 인트로 없는 구간 계획: 1절 → 후렴(마지막 음 길게) */
+function buildPlan(input: Omit<StageInput, 'photo'>, lib: Libretto) {
+  const style = STYLE[input.genre];
+  const vocal = VOCAL[input.vocal];
+  const perLine = (type: string) => (type === 'chorus' || type === 'finale' ? 4500 : 4200);
+  const sectionMs = lib.sections.map((s, i) => {
+    const base = s.lines.length * perLine(s.type);
+    const last = i === lib.sections.length - 1 ? 1500 : 0; // 마지막 구간은 끝음 여유
+    return Math.max(3000, Math.min(60000, base + last));
+  });
+  const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '(Male) ' : s === 'B' ? '(Female) ' : '(Both) ');
+  return {
+    sectionMs,
+    totalMs: sectionMs.reduce((a, b) => a + b, 0),
+    composition_plan: {
+      positive_global_styles: [style, vocal, `sung in ${LANG[input.locale]}`, 'musical theatre', 'vocals start immediately'],
+      negative_global_styles: ['long instrumental intro', 'instrumental only', 'spoken word'],
+      sections: lib.sections.map((s, i) => ({
+        section_name: TAG[s.type] ?? s.type,
+        positive_local_styles:
+          i === 0
+            ? ['vocals enter on the first beat, no intro']
+            : s.type === 'chorus'
+              ? ['big emotional chorus', i === lib.sections.length - 1 ? 'ends on a long powerful final note' : 'soaring']
+              : [],
+        negative_local_styles: i === 0 ? ['instrumental intro'] : [],
+        duration_ms: sectionMs[i],
+        lines: s.lines.map((l) => singer(l.singer) + l.text),
+      })),
+    },
+  };
 }
