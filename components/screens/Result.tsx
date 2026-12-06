@@ -63,6 +63,11 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
     if (!a) return;
     if (a.paused) {
       try {
+        // iOS: 무음 모드에서도 노래가 들리도록 '재생' 오디오로 지정 (Safari 16.4+)
+        const nav = navigator as Navigator & { audioSession?: { type: string } };
+        if (nav.audioSession) nav.audioSession.type = 'playback';
+        a.muted = false;
+        if (a.volume === 0) a.volume = 1;
         await a.play();
       } catch {
         notify(t.blockedToast);
