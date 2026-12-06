@@ -34,6 +34,7 @@ export function Header({ onHome, right }: { onHome?: () => void; right?: ReactNo
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="brand/casty-logo.png" alt="Casty" className="h-8 w-auto shrink-0 -rotate-3" />
         <span className="whitespace-nowrap text-[17px] font-black tracking-tight text-ivory">Stage</span>
+        <span className="rounded-full bg-gold px-1.5 py-[1px] text-[10px] font-black uppercase tracking-wide text-white">beta</span>
       </button>
       <div className="flex shrink-0 items-center gap-1">
         {right}

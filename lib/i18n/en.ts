@@ -1,7 +1,7 @@
 import type { Dict } from './ko';
 
 export const en: Dict = {
-  brand: 'CASTY STAGE',
+  brand: 'CASTY STAGE beta',
   slogan: 'From the audience to the spotlight',
   heroLead: 'Tonight, the curtain rises\non your life story',
   heroSub: 'One photo and your story become a title, lyrics, a song and a poster. AI stages a musical that is yours alone.',

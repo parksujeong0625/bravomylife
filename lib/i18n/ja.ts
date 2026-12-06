@@ -1,7 +1,7 @@
 import type { Dict } from './ko';
 
 export const ja: Dict = {
-  brand: 'CASTY STAGE',
+  brand: 'CASTY STAGE beta',
   slogan: '観客から主人公へ',
   heroLead: '今夜、あなたの人生の\n幕が上がる',
   heroSub: '写真1枚とあなたの物語から、タイトル・歌詞・歌・ポスターまで。AIがあなただけのミュージカルを完成させます。',

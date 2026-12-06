@@ -1,6 +1,6 @@
 // 한국어 기본 사전. 새 언어는 이 파일의 키 구조를 그대로 따르면 됩니다.
 export const ko = {
-  brand: 'CASTY STAGE',
+  brand: 'CASTY STAGE beta',
   slogan: '관객에서 주인공으로',
   heroLead: '당신의 인생 이야기가\n오늘 밤 막을 올립니다',
   heroSub: '사진 한 장과 당신의 이야기로 작품명, 가사, 노래, 포스터까지. AI가 당신만의 뮤지컬을 완성해요.',

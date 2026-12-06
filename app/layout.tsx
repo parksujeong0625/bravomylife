@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Casty Stage — 관객에서 주인공으로',
+  title: 'Casty Stage beta — 관객에서 주인공으로',
   icons: { icon: 'brand/casty-logo.png' },
   description: '사진 한 장과 나의 이야기로 만드는 AI 뮤지컬. 작품명, 가사, 노래, 포스터까지.',
   openGraph: {
-    title: 'CASTY STAGE',
+    title: 'CASTY STAGE beta',
     description: '관객에서 주인공으로 — 나의 인생을 뮤지컬로',
     type: 'website',
   },
