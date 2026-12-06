@@ -2,11 +2,12 @@
 import { providers } from '@/lib/providers';
 import { uid } from '@/lib/random';
 import { makePortrait, makeSingingClip, pickChorus, sliceAudio } from '@/lib/providers/actor';
-import type { Production, ProgressFn, StageInput } from '@/lib/types';
+import { castPartner, makeDuo, planScenes, shootScenes } from '@/lib/providers/premium';
+import type { Production, ProgressFn, StageInput, VideoClip } from '@/lib/types';
 
 const minDelay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function produceMusical(input: StageInput, onProgress: ProgressFn, opts: { actor?: boolean; actorVideo?: boolean } = {}): Promise<Production> {
+export async function produceMusical(input: StageInput, onProgress: ProgressFn, opts: { actor?: boolean; actorVideo?: boolean; premium?: boolean; partnerPhoto?: Blob | null } = {}): Promise<Production> {
   onProgress('lyrics', 0);
   const [libretto] = await Promise.all([providers.lyrics.generate(input), minDelay(1600)]);
   onProgress('lyrics', 1);
@@ -23,11 +24,27 @@ export async function produceMusical(input: StageInput, onProgress: ProgressFn, 
   let actorVideo: Blob | undefined;
   let actorClip: { start: number; end: number } | undefined;
   let actorError: string | undefined;
+  let partnerPortrait: Blob | undefined;
+  let clips: VideoClip[] | undefined;
   if (opts.actor && input.photo) {
     try {
       onProgress('actor', 0);
       actorPortrait = await makePortrait(input.photo, input.genre, input.vocal);
-      if (opts.actorVideo) {
+      if (opts.premium) {
+        // 프리미엄: 상대역 캐스팅 → 함께 있는 장면 → 소절별 장면 촬영(병렬)
+        onProgress('partner', 0);
+        partnerPortrait = await castPartner(actorPortrait, input.genre, input.vocal, opts.partnerPhoto);
+        onProgress('partner', 0.5);
+        const duo = await makeDuo(actorPortrait, partnerPortrait, input.genre).catch(() => actorPortrait!);
+        onProgress('scenes', 0);
+        const { audio: _a, ...meta } = song;
+        void _a;
+        const plan = planScenes(libretto, meta, input.vocal);
+        const shot = await shootScenes(plan, { me: actorPortrait, partner: partnerPortrait, duo }, song.audio, (d, n) => onProgress('scenes', d / n));
+        clips = shot.clips;
+        if (!clips.length) actorError = shot.errors[0] ?? '장면을 만들지 못했어요';
+        else if (shot.errors.length) console.warn('premium scenes:', shot.errors);
+      } else if (opts.actorVideo) {
         onProgress('actorVideo', 0);
         const { audio: _a, ...meta } = song;
         void _a;
@@ -39,6 +56,7 @@ export async function produceMusical(input: StageInput, onProgress: ProgressFn, 
       console.error(e);
       actorError = (e as Error).message;
       if (!actorVideo) actorClip = undefined;
+      if (!clips?.length) clips = undefined;
     }
   }
 
@@ -68,6 +86,9 @@ export async function produceMusical(input: StageInput, onProgress: ProgressFn, 
     actorVideo,
     actorClip,
     actorError,
+    clips,
+    partnerPortrait,
+    premium: !!opts.premium && !!clips?.length,
   };
 }
 

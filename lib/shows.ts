@@ -1,5 +1,5 @@
 // 갤러리 클라이언트: 올리기 / 목록 / 열기 / 좋아요  (서버 /api/shows → Supabase)
-import type { Production } from '@/lib/types';
+import type { Production, VideoClip } from '@/lib/types';
 import { authHeaders } from '@/lib/auth';
 
 export interface ShowCard {
@@ -31,12 +31,15 @@ export async function listShows(): Promise<ShowCard[]> {
 
 export async function publishShow(p: Production): Promise<{ id: string; url: string }> {
   const f = new FormData();
-  f.append('meta', JSON.stringify({ input: p.input, libretto: p.libretto, song: p.song, actorClip: p.actorClip }));
+  const clips = p.clips?.slice(0, 6) ?? [];
+  f.append('meta', JSON.stringify({ input: p.input, libretto: p.libretto, song: p.song, actorClip: p.actorClip, clips: clips.map(({ start, end, role }) => ({ start, end, role })) }));
   f.append('audio', p.audio);
   f.append('poster', p.poster);
   if (p.photo) f.append('photo', p.photo);
   if (p.actorPortrait) f.append('actorPortrait', p.actorPortrait);
   if (p.actorVideo) f.append('actorVideo', p.actorVideo);
+  if (p.partnerPortrait) f.append('partnerPortrait', p.partnerPortrait);
+  clips.forEach((c, i) => f.append(`clip${i}`, c.video));
   const r = await fetch('/api/shows', { method: 'POST', body: f, headers: await authHeaders() });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error ?? `upload failed (${r.status})`);
@@ -49,13 +52,17 @@ export async function openShow(id: string): Promise<Production | null> {
   if (!r.ok) return null;
   const j = await r.json();
   const blob = (u?: string) => (u ? fetch(u).then((x) => x.blob()) : Promise.resolve(undefined));
-  const [audio, poster, photo, actorPortrait, actorVideo] = await Promise.all([
+  const clipMeta: { start: number; end: number; role?: VideoClip['role'] }[] = j.actorClip?.clips ?? [];
+  const [audio, poster, photo, actorPortrait, actorVideo, partnerPortrait, ...clipBlobs] = await Promise.all([
     blob(j.urls.audio),
     blob(j.urls.poster),
     blob(j.urls.photo),
     blob(j.urls.actorPortrait),
     blob(j.urls.actorVideo),
+    blob(j.urls.partnerPortrait),
+    ...clipMeta.map((_, i) => blob(j.urls[`clip${i}`])),
   ]);
+  const clips = clipMeta.flatMap((c, i) => (clipBlobs[i] ? [{ ...c, video: clipBlobs[i]! }] : []));
   if (!audio || !poster) return null;
   const url = `${window.location.origin}/?show=${j.id}`;
   return {
@@ -69,7 +76,10 @@ export async function openShow(id: string): Promise<Production | null> {
     photo,
     actorPortrait,
     actorVideo,
-    actorClip: j.actorClip ?? undefined,
+    actorClip: j.actorClip && !j.actorClip.clips ? j.actorClip : undefined,
+    clips: clips.length ? clips : undefined,
+    partnerPortrait,
+    premium: clips.length > 0,
     published: { id: j.id, url },
     fromGallery: true,
     likes: j.likes,

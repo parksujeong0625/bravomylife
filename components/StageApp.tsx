@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { produceMusical } from '@/lib/pipeline';
 import { actorReady } from '@/lib/providers/actor';
+import { premiumReady } from '@/lib/providers/premium';
 import { repository } from '@/lib/storage';
 import type { GenreId, PipelineStage, Production, VocalId } from '@/lib/types';
 import { Header, Toast } from './ui';
@@ -27,12 +28,13 @@ export interface Draft {
   story: string;
   genre: GenreId;
   vocal: VocalId;
-  actorVideo: boolean; // 립싱크 영상 추가 (유료, 선택)
+  mvMode: 'basic' | 'sing' | 'premium'; // 뮤직비디오 등급 (노래 장면·프리미엄은 유료)
+  partnerPhoto: Blob | null; // 프리미엄 상대역용 친구 사진 (없으면 AI가 캐스팅)
 }
 
 type Screen = 'home' | 'photo' | 'story' | 'cast' | 'generating' | 'result' | 'library' | 'gallery' | 'login' | 'paywall';
 
-const emptyDraft: Draft = { photo: null, photoUrl: null, heroName: '', theme: '', story: '', genre: 'broadway', vocal: 'female', actorVideo: false };
+const emptyDraft: Draft = { photo: null, photoUrl: null, heroName: '', theme: '', story: '', genre: 'broadway', vocal: 'female', mvMode: 'basic', partnerPhoto: null };
 
 function App() {
   const { t, locale } = useI18n();
@@ -44,6 +46,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [withActor, setWithActor] = useState(false);
   const [withVideo, setWithVideo] = useState(false);
+  const [withPremium, setWithPremium] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [gallery, setGallery] = useState(false);
   const [me, setMe] = useState<Me>({ user: null, requireLogin: false });
@@ -120,12 +123,14 @@ function App() {
     setProgress({ stage: 'lyrics', ratio: 0 });
     const actor = !!draft.photo && (await actorReady());
     setWithActor(actor);
-    setWithVideo(actor && draft.actorVideo);
+    const premium = actor && draft.mvMode === 'premium' && (await premiumReady());
+    setWithVideo(actor && draft.mvMode === 'sing');
+    setWithPremium(premium);
     try {
       const p = await produceMusical(
         { locale, heroName: draft.heroName, theme: draft.theme, story: draft.story, genre: draft.genre, vocal: draft.vocal, photo: draft.photo },
         (stage, ratio) => setProgress({ stage, ratio }),
-        { actor, actorVideo: actor && draft.actorVideo },
+        { actor, actorVideo: actor && draft.mvMode === 'sing', premium, partnerPhoto: draft.partnerPhoto },
       );
       if (p.actorError) notify(`배우 영상은 이번에 만들지 못했어요: ${p.actorError.slice(0, 80)}`);
       setProduction(p);
@@ -206,6 +211,7 @@ function App() {
             stage={progress.stage}
             withActor={withActor}
             withVideo={withVideo}
+            withPremium={withPremium}
             ratio={progress.ratio}
             error={error}
             onRetry={start}

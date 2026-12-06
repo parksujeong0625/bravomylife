@@ -56,6 +56,14 @@ export interface Song {
   provider?: 'mock' | 'api'; // 어떤 엔진으로 만들었는지 (화면 안내용)
 }
 
+/** 뮤직비디오 속 영상 장면: 노래의 start~end 동안 화면을 채움 */
+export interface VideoClip {
+  start: number;
+  end: number;
+  video: Blob;
+  role?: 'me' | 'partner' | 'duo';
+}
+
 /** 저장되는 하나의 작품 */
 export interface Production {
   id: string;
@@ -70,6 +78,10 @@ export interface Production {
   actorVideo?: Blob; // 후렴을 부르는 립싱크 영상
   actorClip?: { start: number; end: number }; // actorVideo가 노래의 어느 구간인지
   actorError?: string;
+  /** 프리미엄 뮤직비디오: 소절별 장면 영상들 + 상대역 */
+  clips?: VideoClip[];
+  partnerPortrait?: Blob;
+  premium?: boolean;
   photoThumb?: string; // 작은 dataURL (목록 썸네일용)
   /** Supabase 등 원격 저장 시 공개 URL */
   remote?: { audioUrl?: string; posterUrl?: string; shareUrl?: string };
@@ -80,5 +92,11 @@ export interface Production {
   likes?: number;
 }
 
-export type PipelineStage = 'lyrics' | 'music' | 'vocal' | 'actor' | 'actorVideo' | 'poster' | 'done';
+export type PipelineStage = 'lyrics' | 'music' | 'vocal' | 'actor' | 'actorVideo' | 'partner' | 'scenes' | 'poster' | 'done';
 export type ProgressFn = (stage: PipelineStage, ratio: number) => void;
+
+/** 작품의 영상 장면 목록 (예전 방식의 후렴 립싱크 1개도 포함) */
+export function videoClips(p: Pick<Production, 'clips' | 'actorVideo' | 'actorClip'>): VideoClip[] {
+  if (p.clips?.length) return p.clips;
+  return p.actorVideo && p.actorClip ? [{ ...p.actorClip, video: p.actorVideo, role: 'me' }] : [];
+}

@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { actorReady } from '@/lib/providers/actor';
+import { premiumReady } from '@/lib/providers/premium';
 import type { GenreId, VocalId } from '@/lib/types';
 import type { Draft } from '../StageApp';
 import { GenreIcon, GoldButton, StepBar, VocalIcon } from '../ui';
@@ -19,8 +20,14 @@ interface Props {
 export default function CastStep({ draft, setDraft, onBack, onNext }: Props) {
   const { t } = useI18n();
   const [actor, setActor] = useState(false);
+  const [premium, setPremium] = useState(false);
+  const [friendMode, setFriendMode] = useState(!!draft.partnerPhoto);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const friendUrl = useMemo(() => (draft.partnerPhoto ? URL.createObjectURL(draft.partnerPhoto) : null), [draft.partnerPhoto]);
+  useEffect(() => () => void (friendUrl && URL.revokeObjectURL(friendUrl)), [friendUrl]);
   useEffect(() => {
     actorReady().then(setActor);
+    premiumReady().then(setPremium);
   }, []);
   return (
     <div className="flex flex-1 flex-col">
@@ -85,18 +92,91 @@ export default function CastStep({ draft, setDraft, onBack, onNext }: Props) {
 
       {actor && draft.photo && (
         <section className="px-6 pb-4">
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-ink-line bg-white p-4">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-5 w-5 accent-[#EE3030]"
-              checked={draft.actorVideo}
-              onChange={(e) => setDraft((d) => ({ ...d, actorVideo: e.target.checked }))}
-            />
-            <span>
-              <span className="block text-[15px] font-bold text-ivory">{t.actorVideoToggle}</span>
-              <span className="mt-0.5 block text-[12.5px] text-ivory-mute">{t.actorVideoToggleHint}</span>
-            </span>
-          </label>
+          <h2 className="label">{t.mvTitle}</h2>
+          <div role="radiogroup" aria-label={t.mvTitle} className="flex flex-col gap-2.5">
+            {(['basic', 'sing', 'premium'] as const)
+              .filter((m) => m !== 'premium' || premium)
+              .map((m) => {
+                const on = draft.mvMode === m;
+                const name = m === 'basic' ? t.mvBasic : m === 'sing' ? t.mvSing : t.mvPremium;
+                const hint = m === 'basic' ? t.mvBasicHint : m === 'sing' ? t.mvSingHint : t.mvPremiumHint;
+                return (
+                  <button
+                    key={m}
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setDraft((d) => ({ ...d, mvMode: m }))}
+                    className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition active:scale-[.99] ${
+                      on ? 'border-gold bg-gold/10' : 'border-ink-line bg-white'
+                    }`}
+                  >
+                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-gold' : 'border-ink-line'}`}>
+                      {on && <span className="h-2.5 w-2.5 rounded-full bg-gold" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`flex items-center gap-1.5 text-[15px] font-bold ${on ? 'text-gold' : 'text-ivory'}`}>
+                        {name}
+                        {m === 'premium' && <span className="rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-black text-white">NEW</span>}
+                      </span>
+                      <span className="mt-0.5 block text-[12.5px] leading-snug text-ivory-mute">{hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+
+          {draft.mvMode === 'premium' && (
+            <div className="mt-4 rounded-2xl border border-ink-line bg-casty-pink/60 p-4">
+              <div className="text-[13px] font-bold text-ivory">{t.partnerTitle}</div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {([false, true] as const).map((friend) => {
+                  const active = friend ? friendMode || !!draft.partnerPhoto : !friendMode && !draft.partnerPhoto;
+                  return (
+                    <button
+                      key={String(friend)}
+                      onClick={() => {
+                        if (friend) {
+                          setFriendMode(true);
+                          if (!draft.partnerPhoto) fileRef.current?.click();
+                        } else {
+                          setFriendMode(false);
+                          setDraft((d) => ({ ...d, partnerPhoto: null }));
+                        }
+                      }}
+                      className={`rounded-xl border px-3 py-2.5 text-[13.5px] font-bold ${active ? 'border-gold bg-white text-gold' : 'border-ink-line bg-white/70 text-ivory-mute'}`}
+                    >
+                      {friend ? t.partnerFriend : t.partnerAi}
+                    </button>
+                  );
+                })}
+              </div>
+              {(friendMode || draft.partnerPhoto) && (
+                <div className="mt-3 flex items-center gap-3">
+                  {friendUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={friendUrl} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                  ) : (
+                    <div className="h-14 w-14 rounded-xl border border-dashed border-ink-line bg-white" />
+                  )}
+                  <div className="min-w-0 flex-1 text-[12px] leading-snug text-ivory-mute">{t.partnerFriendHint}</div>
+                  <button onClick={() => fileRef.current?.click()} className="shrink-0 rounded-full bg-white px-3 py-2 text-[12.5px] font-bold text-gold">
+                    {draft.partnerPhoto ? t.partnerChange : t.partnerPick}
+                  </button>
+                </div>
+              )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setDraft((d) => ({ ...d, partnerPhoto: f }));
+                  e.target.value = '';
+                }}
+              />
+            </div>
+          )}
         </section>
       )}
 

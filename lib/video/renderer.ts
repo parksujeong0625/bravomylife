@@ -74,7 +74,7 @@ export async function prepareAssets(p: Production): Promise<VideoAssets> {
   return { bg, poster, logo: await loadLogo(), particles, lines };
 }
 
-export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: VideoAssets, t: number, actor?: HTMLVideoElement | null) {
+export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: VideoAssets, t: number, scene?: { el: HTMLVideoElement; start: number; end: number } | null) {
   const dur = p.song.duration || 1;
   const first = a.lines[0]?.start ?? 4;
   const last = a.lines[a.lines.length - 1]?.end ?? dur - 4;
@@ -101,10 +101,10 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
   ctx.restore();
   ctx.globalAlpha = 1;
 
-  // ── 배우 립싱크 영상 (후렴 구간): 화면을 가득 채우고 앞뒤로 페이드
-  const clip = p.actorClip;
-  if (actor && clip && t >= clip.start && t <= clip.end && actor.readyState >= 2 && actor.videoWidth) {
-    const fade = Math.min(1, (t - clip.start) / 0.6, (clip.end - t) / 0.6);
+  // ── 영상 장면 (립싱크·프리미엄 장면): 화면을 가득 채우고 앞뒤로 페이드
+  const actor = scene?.el;
+  if (actor && scene && t >= scene.start && t <= scene.end && actor.readyState >= 2 && actor.videoWidth) {
+    const fade = Math.min(1, (t - scene.start) / 0.35, (scene.end - t) / 0.35);
     const s = Math.max(VW / actor.videoWidth, VH / actor.videoHeight);
     const dw = actor.videoWidth * s;
     const dh = actor.videoHeight * s;

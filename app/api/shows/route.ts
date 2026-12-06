@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
-const FILE_KINDS = ['audio', 'poster', 'photo', 'actorPortrait', 'actorVideo'] as const;
+const FILE_KINDS = ['audio', 'poster', 'photo', 'actorPortrait', 'actorVideo', 'partnerPortrait', 'clip0', 'clip1', 'clip2', 'clip3', 'clip4', 'clip5'] as const;
 const EXT: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 
 export async function GET(req: Request) {
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     heroName: r.hero_name,
     likes: r.likes,
     posterUrl: r.files?.poster ? publicUrl(sb, r.files.poster) : null,
-    hasActorVideo: !!r.files?.actorVideo,
+    hasActorVideo: !!(r.files?.actorVideo || r.files?.clip0),
   }));
   return Response.json({ ready: true, shows }, { headers: { 'cache-control': 'no-store' } });
 }
@@ -70,7 +70,8 @@ export async function POST(req: Request) {
       locale: meta.input?.locale,
       libretto: meta.libretto,
       song: meta.song,
-      actor_clip: meta.actorClip ?? null,
+      // 프리미엄 장면 구간은 actor_clip 칸에 함께 보관 (테이블 변경 없이)
+      actor_clip: meta.clips?.length ? { clips: meta.clips } : (meta.actorClip ?? null),
       files,
     });
     if (error) throw new Error(error.message);

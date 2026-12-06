@@ -6,20 +6,22 @@ import { CastyCharacters, GhostButton, GoldButton } from '../ui';
 const BASE: PipelineStage[] = ['lyrics', 'music', 'vocal', 'poster'];
 const WITH_ACTOR: PipelineStage[] = ['lyrics', 'music', 'vocal', 'actor', 'poster'];
 const WITH_VIDEO: PipelineStage[] = ['lyrics', 'music', 'vocal', 'actor', 'actorVideo', 'poster'];
+const PREMIUM: PipelineStage[] = ['lyrics', 'music', 'vocal', 'actor', 'partner', 'scenes', 'poster'];
 
 interface Props {
   stage: PipelineStage;
   withActor?: boolean;
   withVideo?: boolean;
+  withPremium?: boolean;
   ratio: number;
   error: string | null;
   onRetry: () => void;
   onBack: () => void;
 }
 
-export default function Generating({ stage, withActor, withVideo, ratio, error, onRetry, onBack }: Props) {
+export default function Generating({ stage, withActor, withVideo, withPremium, ratio, error, onRetry, onBack }: Props) {
   const { t } = useI18n();
-  const ORDER = withVideo ? WITH_VIDEO : withActor ? WITH_ACTOR : BASE;
+  const ORDER = withPremium ? PREMIUM : withVideo ? WITH_VIDEO : withActor ? WITH_ACTOR : BASE;
   const idx = stage === 'done' ? ORDER.length : ORDER.indexOf(stage);
   const overall = Math.min(1, (idx + (stage === 'done' ? 0 : ratio)) / ORDER.length);
 

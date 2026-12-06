@@ -36,6 +36,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
   const posterUrl = useMemo(() => URL.createObjectURL(p.poster), [p.poster]);
   const audioUrl = useMemo(() => URL.createObjectURL(p.audio), [p.audio]);
   const actorUrl = useMemo(() => (p.actorPortrait ? URL.createObjectURL(p.actorPortrait) : null), [p.actorPortrait]);
+  const partnerUrl = useMemo(() => (p.partnerPortrait ? URL.createObjectURL(p.partnerPortrait) : null), [p.partnerPortrait]);
   useEffect(() => () => void (actorUrl && URL.revokeObjectURL(actorUrl)), [actorUrl]);
   useEffect(() => () => URL.revokeObjectURL(posterUrl), [posterUrl]);
   useEffect(() => () => URL.revokeObjectURL(audioUrl), [audioUrl]);
@@ -219,6 +220,15 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
                   <GhostButton className="w-full" onClick={() => !downloadBlob(p.actorPortrait!, `${name}-actor.jpg`) && notify(t.blockedToast)}>
                     {t.downloadPoster.replace(t.tabPoster, t.actorTitle)}
                   </GhostButton>
+                </div>
+              </div>
+            )}
+            {partnerUrl && (
+              <div className="mx-auto mt-8 w-full max-w-[340px]">
+                <p className="mb-3 text-center text-[14px] font-black text-ivory">{t.partnerCard}</p>
+                <div className="overflow-hidden rounded-2xl border border-ink-line shadow-[0_20px_50px_-25px_rgba(238,48,48,.6)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={partnerUrl} alt={t.partnerCard} className="block w-full" />
                 </div>
               </div>
             )}
