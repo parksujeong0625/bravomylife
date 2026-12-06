@@ -29,7 +29,7 @@ const LANG: Record<StageInput['locale'], string> = { ko: 'Korean', en: 'English'
 const TAG: Record<string, string> = { verse: 'Verse', prechorus: 'Pre-Chorus', chorus: 'Chorus', bridge: 'Bridge', finale: 'Finale' };
 
 function buildPrompt(input: Omit<StageInput, 'photo'>, lib: Libretto) {
-  const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '(Male) ' : s === 'B' ? '(Female) ' : '(Both) ');
+  const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '{male} ' : s === 'B' ? '{female} ' : '{both} ');
   const lyrics = lib.sections
     .map((s) => `[${TAG[s.type] ?? s.type}]\n${s.lines.map((l) => singer(l.singer) + l.text).join('\n')}`)
     .join('\n\n');
@@ -37,7 +37,7 @@ function buildPrompt(input: Omit<StageInput, 'photo'>, lib: Libretto) {
     `An original musical theatre song titled "${lib.title}".`,
     `Style: ${STYLE[input.genre]}.`,
     `Vocals: ${VOCAL[input.vocal]}, singing in ${LANG[input.locale]}.`,
-    'A complete short musical number of about 30 seconds: 2-second intro, sing the lyrics below exactly once in order, end with a big final note.',
+    'A complete short musical number of about 30 seconds with lead vocals singing from the first second. Sing every lyric line below exactly once in order (not instrumental), end with a big final note.',
     '',
     'Lyrics:',
     lyrics,
@@ -85,7 +85,7 @@ export async function POST(req: Request) {
       planError = `${res.status} ${(await res.text()).slice(0, 300)}`;
       console.error('composition_plan rejected:', planError);
       usedPlan = false;
-      res = await call({ model_id: model, prompt: buildPrompt(input, libretto), music_length_ms: plan.totalMs });
+      res = await call({ model_id: model, prompt: buildPrompt(input, libretto), music_length_ms: plan.totalMs, force_instrumental: false });
     }
   } catch (e) {
     return Response.json({ code: 'network', error: `ElevenLabs 서버에 연결하지 못했어요 (${(e as Error).message})` }, { status: 502 });
@@ -120,25 +120,28 @@ function buildPlan(input: Omit<StageInput, 'photo'>, lib: Libretto) {
     const last = i === lib.sections.length - 1 ? 1500 : 0; // 마지막 구간은 끝음 여유
     return Math.max(3000, Math.min(60000, base + last));
   });
-  const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '(Male) ' : s === 'B' ? '(Female) ' : '(Both) ');
+  // 가사 안 지시는 중괄호 {…} (ElevenLabs 형식). 괄호()는 가사로 불릴 수 있어 쓰지 않음
+  const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '{male voice} ' : s === 'B' ? '{female voice} ' : '{both together} ');
+  const lead = input.vocal === 'male' ? '{male lead vocal sings every line}' : input.vocal === 'female' ? '{female lead vocal sings every line}' : '{duet vocals sing every line}';
   return {
     sectionMs,
     totalMs: sectionMs.reduce((a, b) => a + b, 0),
     // music_v2 / v2_5 형식: 구간(chunk) 목록 — 첫 chunk가 바로 가사로 시작해 전주가 없음
     composition_plan: {
       chunks: lib.sections.map((s, i) => ({
-        text: `[${TAG[s.type] ?? s.type}]\n` + s.lines.map((l) => singer(l.singer) + l.text).join('\n'),
+        text: `[${TAG[s.type] ?? s.type}]\n${lead}\n` + s.lines.map((l) => singer(l.singer) + l.text).join('\n'),
         duration_ms: sectionMs[i],
         positive_styles: [
           style,
           vocal,
           `sung in ${LANG[input.locale]}`,
           'musical theatre',
+          'lead vocals clearly singing the lyrics',
           ...(i === 0 ? ['vocals start on the very first beat, no intro'] : []),
           ...(s.type === 'chorus' ? ['big emotional chorus'] : []),
           ...(i === lib.sections.length - 1 ? ['ends on a long powerful final note'] : []),
         ],
-        negative_styles: ['instrumental intro', 'long intro', 'instrumental only', 'spoken word'],
+        negative_styles: ['instrumental', 'instrumental intro', 'long intro', 'no vocals', 'humming only', 'spoken word'],
       })),
     },
   };

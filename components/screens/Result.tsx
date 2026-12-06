@@ -88,6 +88,22 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
     }
   };
 
+  // 인스타그램: 웹 공유 링크가 없어 영상(없으면 포스터) 파일을 공유창으로 보냄 → 인스타 선택
+  const shareInstagram = async () => {
+    const file = mv
+      ? new File([mv.blob], `${name}.${mv.ext}`, { type: mv.blob.type })
+      : new File([p.poster], `${name}-poster.jpg`, { type: 'image/jpeg' });
+    await copyText(`${shareText} ${shareUrl}`);
+    if (await nativeShare({ title: p.libretto.title, text: shareText, files: [file] })) return;
+    if (downloadBlob(file, file.name)) notify(t.instaSaved);
+    else notify(t.blockedToast);
+  };
+  // 카카오톡: 공유창에서 카카오톡 선택 (링크 + 문구)
+  const shareKakao = async () => {
+    if (await nativeShare({ title: p.libretto.title, text: shareText, url: shareUrl })) return;
+    notify((await copyText(`${shareText} ${shareUrl}`)) ? t.kakaoCopied : t.blockedToast);
+  };
+
   const shareUrl = p.published?.url ?? (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
   const shareText = t.shareText(p.libretto.title);
   const name = safeFilename(p.libretto.title);
@@ -426,14 +442,16 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
             <div className="mt-6 border-t border-ink-line pt-4">
               <p className="mb-3 text-[13px] font-bold text-ivory">{hasShowLink ? t.linkShow : t.linkApp}</p>
               <div className="grid grid-cols-4 gap-3 text-center">
+                <ShareIcon label="Instagram" onClick={shareInstagram}>
+                  <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" />
+                </ShareIcon>
+                <ShareIcon label={t.kakaoTalk} onClick={shareKakao}>
+                  <path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-.6 0-1.2 0-1.8-.1L6 20.5l1.2-3.7C4.7 15.5 3 13.4 3 11c0-4 4-7 9-7z" />
+                </ShareIcon>
                 <ShareLink label="X" href={snsLinks(shareUrl, shareText).x}>
                   <path d="M4 4l16 16M20 4L4 20" />
-                </ShareLink>
-                <ShareLink label="Facebook" href={snsLinks(shareUrl, shareText).facebook}>
-                  <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" />
-                </ShareLink>
-                <ShareLink label="LINE" href={snsLinks(shareUrl, shareText).line}>
-                  <path d="M12 4c5 0 9 3 9 7s-4 7-9 7l-4 3v-3.5C5 16 3 13.7 3 11c0-4 4-7 9-7z" />
                 </ShareLink>
                 <ShareIcon label={t.copyLink} onClick={async () => notify((await copyText(`${shareText} ${shareUrl}`)) ? t.copied : t.blockedToast)}>
                   <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
