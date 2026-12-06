@@ -37,7 +37,8 @@ export async function authHeaders(): Promise<Record<string, string>> {
 export async function signInKakao() {
   const c = await authClient();
   if (!c) throw new Error('login not configured');
-  const { error } = await c.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: window.location.origin + '/' } });
+  // 이메일 동의는 카카오 비즈앱만 가능해서 닉네임·프로필 사진만 요청 (Supabase에서 'Allow users without an email' 켜기)
+  const { error } = await c.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: window.location.origin + '/', scopes: 'profile_nickname profile_image' } });
   if (error) throw error;
 }
 
