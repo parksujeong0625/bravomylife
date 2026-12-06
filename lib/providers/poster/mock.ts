@@ -1,3 +1,4 @@
+import { watermark } from '@/lib/video/renderer';
 // 캔버스로 브로드웨이 스타일 포스터를 그리는 데모 디자이너.
 // 사용자 사진을 골드 듀오톤으로 변환해 주인공 비주얼로 사용합니다.
 import type { GenreId, Libretto, StageInput } from '@/lib/types';
@@ -67,6 +68,7 @@ export const mockPosterProvider: PosterProvider = {
       await LAYOUTS[layout](ctx, { input, lib: libretto, img, logo, accent, tone });
     }
     drawGrain(ctx);
+    watermark(ctx, logo, W, H, 40, 26);
     if (img) URL.revokeObjectURL(img.src);
     return await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/jpeg', 0.9));
   },

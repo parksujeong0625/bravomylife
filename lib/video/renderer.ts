@@ -322,6 +322,21 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Production, a: Video
   const cover = Math.max(1 - open, close);
   if (cover > 0.001) drawOpening(ctx, L, cover, accent);
 
+  // ── 우하단 Casty 워터마크 (영상 전체에 작게 — 잘라서 올려도 남도록)
+  watermark(ctx, a.logo, VW, VH, 30, L.frame === 'cinema' ? 18 : 44);
+
+  ctx.restore();
+}
+
+/** 우하단 작은 Casty 로고 워터마크 (영상·포스터 공용) */
+export function watermark(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, w: number, h: number, size: number, margin: number) {
+  if (!logo) return;
+  const lw = (logo.width / logo.height) * size;
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 6;
+  ctx.drawImage(logo, w - margin - lw, h - margin - size, lw, size);
   ctx.restore();
 }
 
