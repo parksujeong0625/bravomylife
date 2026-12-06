@@ -102,6 +102,8 @@ export const ko = {
   publishCta: '갤러리에 올리기',
   publishCtaSub: '내 뮤지컬을 "공연 중"에 올리고 링크를 보내요',
   publishedCta: '갤러리에 올라갔어요 · 링크 보내기',
+  tabHome: '홈',
+  tabCreate: '만들기',
   tabLyrics: '가사',
   tabPoster: '포스터',
   play: '재생',

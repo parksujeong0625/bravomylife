@@ -103,6 +103,8 @@ export const ja: Dict = {
   publishCta: 'ギャラリーに公開',
   publishCtaSub: '「上演中」に公開してリンクを送ります',
   publishedCta: '公開済み · リンクを送る',
+  tabHome: 'ホーム',
+  tabCreate: '作る',
   tabLyrics: '歌詞',
   tabPoster: 'ポスター',
   play: '再生',

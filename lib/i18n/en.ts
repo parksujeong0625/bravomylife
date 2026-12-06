@@ -103,6 +103,8 @@ export const en: Dict = {
   publishCta: 'Post to gallery',
   publishCtaSub: 'Put your musical in “Now playing” and send the link',
   publishedCta: 'Posted · Send the link',
+  tabHome: 'Home',
+  tabCreate: 'Create',
   tabLyrics: 'Lyrics',
   tabPoster: 'Poster',
   play: 'Play',
