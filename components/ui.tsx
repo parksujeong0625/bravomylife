@@ -120,6 +120,28 @@ const GENRE_PATHS: Record<GenreId, ReactNode> = {
     </>
   ),
   rock: <path d="M18 3L8 18h7l-2 11 11-16h-7z" />,
+  hiphop: (
+    <>
+      <rect x="11" y="4" width="10" height="15" rx="5" />
+      <path d="M8 15a8 8 0 0 0 16 0M16 23v5M11 28h10" strokeLinecap="round" />
+    </>
+  ),
+  jazz: <path d="M6 20c4 0 6-3 8-7l4-7h4l-3 6c4 1 6 4 6 7a5 5 0 0 1-10 0c0-2 1-3 2-4-3 4-6 6-11 6z" />,
+  kpop: (
+    <>
+      <path d="M16 3l1.8 5.2L23 10l-5.2 1.8L16 17l-1.8-5.2L9 10l5.2-1.8z" />
+      <path d="M7 27c2-5 5-7 9-7s7 2 9 7" strokeLinecap="round" />
+    </>
+  ),
+  fairytale: <path d="M6 28V14l4-4 4 4v-6l2-3 2 3v6l4-4 4 4v14zM14 28v-6h4v6" />,
+  trot: (
+    <>
+      <circle cx="11" cy="23" r="4" />
+      <circle cx="23" cy="20" r="4" />
+      <path d="M15 23V7l12-3v16" />
+    </>
+  ),
+  latin: <path d="M16 4c4 3 6 7 6 11a6 6 0 0 1-12 0c0-4 2-8 6-11zM16 21v7M12 28h8" strokeLinecap="round" />,
 };
 
 export function GenreIcon({ id, className = '' }: { id: GenreId; className?: string }) {

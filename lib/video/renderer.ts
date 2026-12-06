@@ -15,6 +15,12 @@ const ACCENT: Record<GenreId, string> = {
   fantasy: '160,170,240',
   broadway: '255,120,110',
   rock: '230,90,60',
+  hiphop: '250,200,40',
+  jazz: '210,160,90',
+  kpop: '255,110,200',
+  fairytale: '160,210,240',
+  trot: '255,90,140',
+  latin: '255,120,60',
 };
 
 // ───────── 작품마다 다른 연출(룩) — 작품 id로 고정 선택되어 같은 작품은 늘 같은 모습 ─────────
@@ -41,6 +47,12 @@ const PARTICLES: Record<GenreId, ParticleKind[]> = {
   fantasy: ['stars', 'snow', 'bokeh'],
   broadway: ['bokeh', 'confetti', 'stars'],
   rock: ['sparks', 'dust', 'confetti'],
+  hiphop: ['sparks', 'confetti', 'bokeh'],
+  jazz: ['bokeh', 'dust', 'rain'],
+  kpop: ['confetti', 'stars', 'bokeh'],
+  fairytale: ['stars', 'petals', 'snow'],
+  trot: ['confetti', 'bokeh', 'petals'],
+  latin: ['petals', 'confetti', 'sparks'],
 };
 const PALETTES: Record<GenreId, { accent: string; hi: [string, string] }[]> = {
   romance: [{ accent: '232,150,140', hi: ['#FFB4C2', '#FF5C8A'] }, { accent: '255,190,150', hi: ['#FFD9B0', '#FF8A5C'] }, { accent: '210,160,230', hi: ['#E9C6FF', '#B76CFF'] }],
@@ -49,6 +61,12 @@ const PALETTES: Record<GenreId, { accent: string; hi: [string, string] }[]> = {
   fantasy: [{ accent: '160,170,240', hi: ['#C9D0FF', '#7A6CFF'] }, { accent: '120,230,220', hi: ['#B8FFF6', '#2BD9C8'] }, { accent: '220,150,255', hi: ['#F0C8FF', '#B44CFF'] }],
   broadway: [{ accent: '255,120,110', hi: ['#FF6B5E', '#EE3030'] }, { accent: '255,200,90', hi: ['#FFE08A', '#FFAA00'] }, { accent: '255,255,255', hi: ['#FFFFFF', '#FF5A5A'] }],
   rock: [{ accent: '230,90,60', hi: ['#FF8A5C', '#E8301C'] }, { accent: '120,255,120', hi: ['#C8FFB0', '#3CE03C'] }, { accent: '80,200,255', hi: ['#B0ECFF', '#1EA8FF'] }],
+  hiphop: [{ accent: '250,200,40', hi: ['#FFE680', '#FFB800'] }, { accent: '140,90,255', hi: ['#D2BFFF', '#8A4DFF'] }, { accent: '40,220,160', hi: ['#B0FFE4', '#14C98E'] }],
+  jazz: [{ accent: '210,160,90', hi: ['#FFE2B0', '#D99A3C'] }, { accent: '70,110,200', hi: ['#C2D4FF', '#4A72D9'] }, { accent: '180,50,60', hi: ['#FFB8BE', '#C2303E'] }],
+  kpop: [{ accent: '255,110,200', hi: ['#FFC2EA', '#FF3DB4'] }, { accent: '120,200,255', hi: ['#C9EBFF', '#38A8FF'] }, { accent: '190,140,255', hi: ['#E6D4FF', '#A066FF'] }],
+  fairytale: [{ accent: '160,210,240', hi: ['#DDF2FF', '#6CBDEB'] }, { accent: '250,180,200', hi: ['#FFE0EA', '#FF8AB0'] }, { accent: '180,230,160', hi: ['#E2FFD6', '#7CCF5A'] }],
+  trot: [{ accent: '255,90,140', hi: ['#FFC0D4', '#FF3D7E'] }, { accent: '255,200,60', hi: ['#FFEBA8', '#FFB300'] }, { accent: '120,220,255', hi: ['#CDF3FF', '#2CC4FF'] }],
+  latin: [{ accent: '255,120,60', hi: ['#FFCDA8', '#FF6A1F'] }, { accent: '240,60,80', hi: ['#FFB0BA', '#E8233F'] }, { accent: '255,200,70', hi: ['#FFE9A6', '#FFB21A'] }],
 };
 const LOOK_NAMES = ['Spotlight', 'Neon Night', 'Velvet', 'Golden Hour', 'Midnight', 'Starlight', 'Encore', 'Premiere'];
 

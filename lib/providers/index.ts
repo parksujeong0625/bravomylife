@@ -24,8 +24,27 @@ const autoMusicProvider: MusicProvider = {
   },
 };
 
+let lyricsReady: Promise<boolean> | null = null;
+const autoLyricsProvider: LyricsProvider = {
+  id: 'auto',
+  async generate(input) {
+    const ok = await (lyricsReady ??= fetch('/api/lyrics', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { ready: false }))
+      .then((j: { ready?: boolean }) => !!j.ready)
+      .catch(() => false));
+    if (ok) {
+      try {
+        return await apiLyricsProvider.generate(input);
+      } catch (e) {
+        console.warn('AI lyrics failed, using template', e);
+      }
+    }
+    return mockLyricsProvider.generate(input);
+  },
+};
+
 export const providers: { lyrics: LyricsProvider; music: MusicProvider; poster: PosterProvider } = {
-  lyrics: pickProvider(process.env.NEXT_PUBLIC_LYRICS_PROVIDER, mockLyricsProvider, apiLyricsProvider),
+  lyrics: process.env.NEXT_PUBLIC_LYRICS_PROVIDER === 'mock' ? mockLyricsProvider : autoLyricsProvider,
   music: autoMusicProvider,
   poster: pickProvider(process.env.NEXT_PUBLIC_POSTER_PROVIDER, mockPosterProvider, apiPosterProvider),
 };

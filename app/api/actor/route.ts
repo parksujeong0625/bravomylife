@@ -15,6 +15,12 @@ const COSTUME: Record<GenreId, string> = {
   fantasy: 'a magical fantasy costume with a starry cape and glowing embroidery, blue and violet magical light, sparkles',
   broadway: 'a glamorous Broadway showstopper costume with gold sequins, top hat or feathered gown, marquee lights behind',
   rock: 'a rock musical outfit with a studded leather jacket, red and white concert lights, smoke',
+  hiphop: 'a stylish hip-hop musical outfit with a bomber jacket, gold chains and sneakers, graffiti stage backdrop, colorful street lights',
+  jazz: 'a 1920s jazz club outfit (sparkly flapper dress or pinstripe suit with fedora), smoky warm amber spotlight, vintage microphone',
+  kpop: 'a glamorous K-pop idol stage outfit with embellished jacket and shiny accessories, LED stage lights, confetti',
+  fairytale: 'a whimsical storybook costume like a picture-book hero, pastel colors, painted fairytale castle backdrop, soft dreamy light',
+  trot: 'a flashy Korean trot singer outfit with a sequined suit or glittering hanbok-inspired dress, colorful festival stage lights',
+  latin: 'a vibrant Latin dance costume with ruffled red dress or open-collar shirt, warm golden lights, flowers',
 };
 
 export async function GET() {

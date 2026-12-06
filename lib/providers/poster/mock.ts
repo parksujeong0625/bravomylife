@@ -14,6 +14,12 @@ const ACCENT: Record<GenreId, [number, number, number]> = {
   fantasy: [150, 160, 220],
   broadway: [238, 90, 80],
   rock: [200, 70, 50],
+  hiphop: [250, 200, 40],
+  jazz: [210, 160, 90],
+  kpop: [255, 110, 200],
+  fairytale: [160, 210, 240],
+  trot: [255, 90, 140],
+  latin: [255, 120, 60],
 };
 
 type Layout = 'classic' | 'fullbleed' | 'arch' | 'circle' | 'playbill' | 'vertical';
@@ -25,6 +31,12 @@ const PAL: Record<GenreId, [number, number, number][]> = {
   fantasy: [[150, 160, 220], [80, 210, 200], [190, 120, 250]],
   broadway: [[238, 90, 80], [245, 190, 70], [238, 48, 48]],
   rock: [[200, 70, 50], [90, 220, 90], [60, 170, 250]],
+  hiphop: [[250, 200, 40], [140, 90, 255], [40, 220, 160]],
+  jazz: [[210, 160, 90], [70, 110, 200], [180, 50, 60]],
+  kpop: [[255, 110, 200], [120, 200, 255], [190, 140, 255]],
+  fairytale: [[160, 210, 240], [250, 180, 200], [180, 230, 160]],
+  trot: [[255, 90, 140], [255, 200, 60], [120, 220, 255]],
+  latin: [[255, 120, 60], [240, 60, 80], [255, 200, 70]],
 };
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 

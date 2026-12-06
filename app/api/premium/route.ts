@@ -20,6 +20,12 @@ const COSTUME: Record<GenreId, string> = {
   fantasy: 'magical fantasy costume with glowing embroidery, violet light',
   broadway: 'glamorous gold-sequined Broadway costume, marquee lights',
   rock: 'rock musical outfit with studded leather, red concert lights',
+  hiphop: 'hip-hop musical outfit with bomber jacket and gold chains, graffiti backdrop',
+  jazz: '1920s jazz club outfit, smoky amber spotlight',
+  kpop: 'K-pop idol stage outfit, LED stage lights and confetti',
+  fairytale: 'whimsical storybook costume, pastel fairytale castle backdrop',
+  trot: 'flashy sequined Korean trot stage outfit, festival lights',
+  latin: 'vibrant Latin dance costume, warm golden lights and flowers',
 };
 
 async function fetchBlobResponse(url: string, fallbackType: string) {

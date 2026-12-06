@@ -22,6 +22,12 @@ export const GENRE_MUSIC: Record<GenreId, GenreMusic> = {
   fantasy: { bpm: 104, meter: 4, minor: true, root: 64, keyName: 'E minor', prog: [0, 5, 2, 6], swing: 0, style: 'fantasy' },
   broadway: { bpm: 128, meter: 4, minor: false, root: 58, keyName: 'B♭ major', prog: [0, 5, 1, 4], swing: 0.18, style: 'broadway' },
   rock: { bpm: 142, meter: 4, minor: true, root: 57, keyName: 'A minor', prog: [0, 5, 2, 6], swing: 0, style: 'rock' },
+  hiphop: { bpm: 92, meter: 4, minor: true, root: 57, keyName: 'A minor', prog: [0, 5, 3, 4], swing: 0.12, style: 'rock' },
+  jazz: { bpm: 132, meter: 4, minor: false, root: 65, keyName: 'F major', prog: [1, 4, 0, 5], swing: 0.33, style: 'comedy' },
+  kpop: { bpm: 124, meter: 4, minor: false, root: 62, keyName: 'D major', prog: [0, 4, 5, 3], swing: 0, style: 'broadway' },
+  fairytale: { bpm: 112, meter: 3, minor: false, root: 67, keyName: 'G major', prog: [0, 3, 4, 0], swing: 0, style: 'fantasy' },
+  trot: { bpm: 136, meter: 4, minor: true, root: 60, keyName: 'C minor', prog: [0, 3, 4, 0], swing: 0.1, style: 'comedy' },
+  latin: { bpm: 118, meter: 4, minor: true, root: 62, keyName: 'D minor', prog: [0, 3, 4, 5], swing: 0, style: 'broadway' },
 };
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];

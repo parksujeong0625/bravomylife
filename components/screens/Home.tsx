@@ -7,7 +7,7 @@ import { ShowTile } from './Gallery';
 import type { GenreId } from '@/lib/types';
 import { CastyCharacters, GenreIcon, GhostButton, GoldButton } from '../ui';
 
-const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 'rock'];
+const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 'rock', 'hiphop', 'jazz', 'kpop', 'fairytale', 'trot', 'latin'];
 
 export default function Home({
   onStart,

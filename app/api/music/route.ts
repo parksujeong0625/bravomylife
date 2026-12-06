@@ -16,6 +16,12 @@ const STYLE: Record<StageInput['genre'], string> = {
   fantasy: 'magical orchestral fantasy musical number, celesta, harp, choir, wonder',
   broadway: 'big brassy Broadway showstopper, tap-dance rhythm, big band brass, theatrical finale',
   rock: 'rock musical anthem, distorted electric guitars, driving drums, powerful belting',
+  hiphop: 'hip-hop musical number like Hamilton, boom-bap beat, rhythmic rap verses, sung melodic chorus',
+  jazz: 'swinging jazz musical number, big band, walking bass, muted trumpet, finger snaps',
+  kpop: 'K-pop idol musical number, catchy synth-pop hook, punchy dance beat, bright vocals',
+  fairytale: 'whimsical storybook family musical, glockenspiel, pizzicato strings, light woodwinds, gentle and magical',
+  trot: 'Korean trot, upbeat ppongjjak rhythm, accordion and brass, playful vibrato vocals, nostalgic',
+  latin: 'Latin musical number, salsa rhythm, congas, piano montuno, brass stabs, passionate',
 };
 
 const VOCAL: Record<StageInput['vocal'], string> = {

@@ -7,7 +7,7 @@ import type { GenreId, VocalId } from '@/lib/types';
 import type { Draft } from '../StageApp';
 import { GenreIcon, GoldButton, StepBar, VocalIcon } from '../ui';
 
-const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 'rock'];
+const GENRES: GenreId[] = ['romance', 'comedy', 'drama', 'fantasy', 'broadway', 'rock', 'hiphop', 'jazz', 'kpop', 'fairytale', 'trot', 'latin'];
 const VOCALS: VocalId[] = ['male', 'female', 'duet'];
 
 interface Props {

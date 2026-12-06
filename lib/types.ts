@@ -2,7 +2,7 @@
 
 export type Locale = 'ko' | 'en' | 'ja';
 
-export type GenreId = 'romance' | 'comedy' | 'drama' | 'fantasy' | 'broadway' | 'rock';
+export type GenreId = 'romance' | 'comedy' | 'drama' | 'fantasy' | 'broadway' | 'rock' | 'hiphop' | 'jazz' | 'kpop' | 'fairytale' | 'trot' | 'latin';
 export type VocalId = 'male' | 'female' | 'duet';
 
 /** 사용자가 입력한 제작 요청 */

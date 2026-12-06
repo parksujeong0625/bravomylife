@@ -1,4 +1,5 @@
 'use client';
+import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import type { Draft } from '../StageApp';
 import { GoldButton, StepBar } from '../ui';
@@ -13,6 +14,9 @@ interface Props {
 export default function StoryStep({ draft, setDraft, onBack, onNext }: Props) {
   const { t } = useI18n();
   const set = (k: 'heroName' | 'theme' | 'story', v: string) => setDraft((d) => ({ ...d, [k]: v }));
+  const [chips, setChips] = useState<string[]>(() => t.themeChips.slice(0, 8));
+  const shuffle = useCallback(() => setChips([...t.themeChips].sort(() => Math.random() - 0.5).slice(0, 8)), [t.themeChips]);
+  useEffect(shuffle, [shuffle]);
   const valid = draft.heroName.trim().length > 0 && draft.theme.trim().length > 0;
 
   return (
@@ -42,11 +46,14 @@ export default function StoryStep({ draft, setDraft, onBack, onNext }: Props) {
           </label>
           <input id="theme" className="field" maxLength={30} value={draft.theme} placeholder={t.themePh} onChange={(e) => set('theme', e.target.value)} />
           <div className="mt-3 flex flex-wrap gap-2">
-            {t.themeChips.map((c) => (
+            {chips.map((c) => (
               <button type="button" key={c} onClick={() => set('theme', c)} className={`chip ${draft.theme === c ? 'chip-on' : ''}`}>
                 {c}
               </button>
             ))}
+            <button type="button" onClick={shuffle} className="chip border-dashed text-gold">
+              ↻ {t.moreThemes}
+            </button>
           </div>
         </div>
 
