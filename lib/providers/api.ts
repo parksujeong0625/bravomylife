@@ -2,6 +2,7 @@
 // API 키는 서버에만 두고, 브라우저는 결과만 받습니다.
 import type { Libretto, StageInput } from '@/lib/types';
 import type { LyricsProvider, MusicProvider, PosterProvider } from './types';
+import { authHeaders } from '@/lib/auth';
 
 const toForm = (input: StageInput, libretto?: Libretto) => {
   const f = new FormData();
@@ -32,7 +33,7 @@ export const apiMusicProvider: MusicProvider = {
     let fake = 0;
     const timer = setInterval(() => onProgress?.((fake = Math.min(0.92, fake + 0.012))), 1000);
     try {
-      const res = await fetch('/api/music', { method: 'POST', body: toForm(input, libretto) });
+      const res = await fetch('/api/music', { method: 'POST', body: toForm(input, libretto), headers: await authHeaders() });
       if (!res.ok) throw new Error(await friendlyMusicError(res));
       const audio = await res.blob();
       const duration = await measureDuration(audio);
@@ -91,14 +92,18 @@ export const apiPosterProvider: PosterProvider = {
 /** ElevenLabs 오류를 사람이 이해할 수 있는 문장으로 */
 async function friendlyMusicError(res: Response): Promise<string> {
   let raw = '';
+  let code = '';
   try {
     const j = await res.json();
     raw = typeof j.error === 'string' ? j.error : JSON.stringify(j);
+    code = String(j.code ?? '');
   } catch {
     raw = res.statusText;
   }
   const s = res.status;
   const low = raw.toLowerCase();
+  if (code === 'no_credits') return 'NO_CREDITS';
+  if (code === 'login_required') return 'LOGIN_REQUIRED';
   let msg: string;
   if (s === 401) msg = 'ElevenLabs 키가 올바르지 않아요. Render의 ELEVENLABS_API_KEY 값을 새 키로 다시 붙여넣어 주세요.';
   else if (s === 402 || low.includes('subscription') || low.includes('paid') || low.includes('quota') || low.includes('credits'))

@@ -1,5 +1,6 @@
 // 갤러리: 공개된 뮤지컬 목록(GET) / 올리기(POST, multipart)
 import { BUCKET, ensureBucket, keyKind, publicUrl, SETUP_SQL, supabase, type ShowRow } from '@/lib/server/supabase';
+import { getUser } from '@/lib/server/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,8 +57,10 @@ export async function POST(req: Request) {
       files[kind] = path;
     }
     if (!files.audio || !files.poster) throw new Error('audio and poster are required');
+    const user = await getUser(req);
     const { error } = await sb.from('shows').insert({
       id,
+      ...(user ? { user_id: user.id } : {}),
       title: String(meta.libretto?.title ?? '').slice(0, 120),
       subtitle: meta.libretto?.subtitle ?? '',
       tagline: meta.libretto?.tagline ?? '',

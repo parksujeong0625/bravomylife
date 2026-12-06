@@ -1,5 +1,6 @@
 // 갤러리 클라이언트: 올리기 / 목록 / 열기 / 좋아요  (서버 /api/shows → Supabase)
 import type { Production } from '@/lib/types';
+import { authHeaders } from '@/lib/auth';
 
 export interface ShowCard {
   id: string;
@@ -36,7 +37,7 @@ export async function publishShow(p: Production): Promise<{ id: string; url: str
   if (p.photo) f.append('photo', p.photo);
   if (p.actorPortrait) f.append('actorPortrait', p.actorPortrait);
   if (p.actorVideo) f.append('actorVideo', p.actorVideo);
-  const r = await fetch('/api/shows', { method: 'POST', body: f });
+  const r = await fetch('/api/shows', { method: 'POST', body: f, headers: await authHeaders() });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error ?? `upload failed (${r.status})`);
   // 링크는 지금 보고 있는 주소 기준으로 만듦

@@ -5,7 +5,15 @@ import { repository } from '@/lib/storage';
 import type { Production } from '@/lib/types';
 import { GoldButton, Mask } from '../ui';
 
-export default function Library({ onOpen, onCreate }: { onOpen: (p: Production) => void; onCreate: () => void }) {
+export default function Library({
+  onOpen,
+  onCreate,
+  account,
+}: {
+  onOpen: (p: Production) => void;
+  onCreate: () => void;
+  account?: { label: string; onLogout: () => void };
+}) {
   const { t } = useI18n();
   const [items, setItems] = useState<{ p: Production; url: string }[] | null>(null);
 
@@ -29,7 +37,15 @@ export default function Library({ onOpen, onCreate }: { onOpen: (p: Production) 
 
   return (
     <div className="flex flex-1 flex-col px-5 pb-[calc(var(--safe-bottom)+28px)] pt-3">
-      <h1 className="font-serif text-[24px] font-bold text-ivory">{t.libraryTitle}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-serif text-[24px] font-bold text-ivory">{t.libraryTitle}</h1>
+        {account && (
+          <button onClick={account.onLogout} className="truncate text-[12.5px] text-ivory-mute underline underline-offset-2">
+            {account.label ? `${account.label} · ` : ''}
+            {t.logout}
+          </button>
+        )}
+      </div>
       {items === null ? (
         <div className="mt-6 grid grid-cols-2 gap-4">
           {[0, 1].map((k) => (

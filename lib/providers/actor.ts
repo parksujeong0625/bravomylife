@@ -1,6 +1,7 @@
 // 배우 연출 클라이언트: 무대 의상 사진 + 후렴 립싱크 영상 (서버 /api/actor → fal.ai)
 import type { GenreId, Libretto, Song, VocalId } from '@/lib/types';
 import { encodeWav } from '@/lib/audio/wav';
+import { authHeaders } from '@/lib/auth';
 
 let ready: Promise<boolean> | null = null;
 export const actorReady = () =>
@@ -10,7 +11,7 @@ export const actorReady = () =>
     .catch(() => false));
 
 async function post(form: FormData): Promise<Blob> {
-  const res = await fetch('/api/actor', { method: 'POST', body: form });
+  const res = await fetch('/api/actor', { method: 'POST', body: form, headers: await authHeaders() });
   if (!res.ok) {
     let msg = `${res.status}`;
     try {

@@ -3,6 +3,7 @@
 // 응답: 오디오 바이너리(mp3). 가사 타이밍은 클라이언트에서 곡 길이에 맞춰 추정합니다.
 import type { Libretto, StageInput } from '@/lib/types';
 import { diagnoseEnv, findElevenLabsKey } from '@/lib/server/elevenlabs-key';
+import { consumeCredit, requireCredit } from '@/lib/server/auth';
 
 export const runtime = 'nodejs';
 // 곡 생성에 30초~2분 걸릴 수 있어 함수 실행 시간을 늘립니다 (Vercel 플랜 한도 내에서 적용).
@@ -56,6 +57,10 @@ export async function POST(req: Request) {
   const { key } = findElevenLabsKey();
   if (!key) return Response.json({ error: 'ELEVENLABS_API_KEY not set' }, { status: 501 });
 
+  // 로그인·크레딧 확인 (REQUIRE_LOGIN=on 일 때)
+  const gate = await requireCredit(req);
+  if (gate instanceof Response) return gate;
+
   const form = await req.formData();
   const input = JSON.parse(String(form.get('input'))) as Omit<StageInput, 'photo'>;
   const libretto = JSON.parse(String(form.get('libretto'))) as Libretto;
@@ -91,7 +96,10 @@ export async function POST(req: Request) {
     const detail = await res.text();
     return Response.json({ code: `elevenlabs_${res.status}`, error: detail.slice(0, 600) }, { status: res.status });
   }
-  return new Response(res.body, {
+  // 노래가 만들어진 뒤에만 크레딧 차감 (실패하면 차감 안 함)
+  const audio = await res.arrayBuffer();
+  if (gate) await consumeCredit(gate.user.id, gate.profile.credits);
+  return new Response(audio, {
     headers: {
       'content-type': res.headers.get('content-type') ?? 'audio/mpeg',
       'x-song-id': res.headers.get('song-id') ?? '',

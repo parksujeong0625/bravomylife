@@ -2,6 +2,7 @@
 // FAL_KEY 가 서버에 있을 때만 동작. 없으면 앱은 기존 연출로 진행합니다.
 import type { GenreId, VocalId } from '@/lib/types';
 import { falClient, findFalKey, LIPSYNC_MODEL, PORTRAIT_MODEL } from '@/lib/server/fal';
+import { getProfile, getUser, loginRequired, recentlyCreated } from '@/lib/server/auth';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -23,6 +24,12 @@ export async function GET() {
 export async function POST(req: Request) {
   const fal = falClient();
   if (!fal) return Response.json({ code: 'no_key', error: 'FAL_KEY not set' }, { status: 501 });
+
+  if (loginRequired()) {
+    const user = await getUser(req);
+    if (!user) return Response.json({ code: 'login_required', error: '로그인이 필요해요' }, { status: 401 });
+    if (!recentlyCreated(await getProfile(user))) return Response.json({ code: 'no_session', error: '새 작품을 만들 때만 쓸 수 있어요' }, { status: 403 });
+  }
 
   const form = await req.formData();
   const action = String(form.get('action'));
