@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
-import { copyText, downloadBlob, safeFilename, snsLinks } from '@/lib/share';
+import { copyText, downloadBlob, nativeShare, safeFilename, snsLinks } from '@/lib/share';
 import type { Production } from '@/lib/types';
 import { GhostButton, GoldButton } from '../ui';
 import MusicVideo from '../MusicVideo';
@@ -27,6 +27,8 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
   const [time, setTime] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [mv, setMv] = useState<{ blob: Blob; ext: string } | null>(null);
+  const [exportSignal, setExportSignal] = useState(0);
   const [liked, setLiked] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const lineRefs = useRef<Record<string, HTMLLIElement | null>>({});
@@ -198,7 +200,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
 
       <section className="flex-1 px-6 pb-56 pt-5">
         {tab === 'video' ? (
-          <MusicVideo production={p} audio={audio} onToggle={toggle} playing={playing} notify={notify} />
+          <MusicVideo production={p} audio={audio} onToggle={toggle} playing={playing} notify={notify} exportSignal={exportSignal} onExported={setMv} />
         ) : tab === 'poster' ? (
           <div className="animate-rise">
             <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-xl border border-gold/30 shadow-[0_30px_80px_-30px_rgba(238,48,48,.45)]">
@@ -381,19 +383,28 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
                 {t.shareSong}
               </GoldButton>
               <p className="text-center text-[12px] text-ivory-mute">{t.shareSongHint}</p>
-              <GhostButton
-                className="w-full"
-                onClick={() => {
-                  setSheet(false);
-                  setTab('video');
-                  notify(t.shareVideoHint);
-                }}
-              >
-                {t.shareVideoCta}
-              </GhostButton>
-              <div className="grid grid-cols-2 gap-2">
-                <GhostButton onClick={() => !downloadBlob(p.poster, `${name}.jpg`) && notify(t.blockedToast)}>{t.downloadPoster}</GhostButton>
-                <GhostButton onClick={() => !downloadBlob(p.audio, `${name}.${audioExt}`) && notify(t.blockedToast)}>{t.downloadSong}</GhostButton>
+
+              <div className="grid grid-cols-3 gap-2">
+                <GhostButton className="whitespace-nowrap px-1 text-[14px]" onClick={() => !downloadBlob(p.poster, `${name}.jpg`) && notify(t.blockedToast)}>{t.downloadPoster}</GhostButton>
+                <GhostButton className="whitespace-nowrap px-1 text-[14px]" onClick={() => !downloadBlob(p.audio, `${name}.${audioExt}`) && notify(t.blockedToast)}>{t.downloadSong}</GhostButton>
+                <GhostButton
+                  className="whitespace-nowrap px-1 text-[14px]"
+                  onClick={async () => {
+                    if (mv) {
+                      const file = new File([mv.blob], `${name}.${mv.ext}`, { type: mv.blob.type });
+                      const ok = await nativeShare({ title: p.libretto.title, text: shareText, files: [file] });
+                      if (!ok && !downloadBlob(mv.blob, `${name}.${mv.ext}`)) notify(t.blockedToast);
+                      return;
+                    }
+                    // 아직 영상 파일이 없으면 뮤직비디오 탭에서 바로 만들기 시작
+                    setSheet(false);
+                    setTab('video');
+                    setExportSignal((n) => n + 1);
+                    notify(t.mvMaking);
+                  }}
+                >
+                  {t.saveVideoBtn}
+                </GhostButton>
               </div>
             </div>
 

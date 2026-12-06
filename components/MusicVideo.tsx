@@ -12,6 +12,9 @@ interface Props {
   onToggle: () => void;
   playing: boolean;
   notify: (m: string) => void;
+  /** 값이 바뀌면 영상 만들기를 자동 시작 (공유 화면의 '영상 저장'에서 호출) */
+  exportSignal?: number;
+  onExported?: (v: { blob: Blob; ext: string }) => void;
 }
 
 // 오디오 그래프는 <audio> 하나당 한 번만 만들 수 있어 모듈 단위로 보관
@@ -26,7 +29,7 @@ function pickMime() {
   );
 }
 
-export default function MusicVideo({ production: p, audio, onToggle, playing, notify }: Props) {
+export default function MusicVideo({ production: p, audio, onToggle, playing, notify, exportSignal = 0, onExported }: Props) {
   const { t } = useI18n();
   const canvas = useRef<HTMLCanvasElement>(null);
   const assets = useRef<VideoAssets | null>(null);
@@ -118,7 +121,9 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
       await done;
       const type = mime.split(';')[0];
       const blob = new Blob(chunks, { type });
-      setVideo({ blob, url: URL.createObjectURL(blob), ext: type.includes('mp4') ? 'mp4' : 'webm' });
+      const ext = type.includes('mp4') ? 'mp4' : 'webm';
+      setVideo({ blob, url: URL.createObjectURL(blob), ext });
+      onExported?.({ blob, ext });
       notify(t.videoReady);
     } catch (e) {
       console.error(e);
@@ -127,6 +132,13 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
       setRec(null);
     }
   };
+
+  // 공유 화면에서 요청하면 준비되는 대로 자동 시작
+  useEffect(() => {
+    if (!exportSignal || !ready || rec !== null) return;
+    exportVideo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportSignal, ready]);
 
   const name = safeFilename(p.libretto.title);
 
@@ -168,15 +180,18 @@ export default function MusicVideo({ production: p, audio, onToggle, playing, no
         )}
         {video && (
           <div className="grid grid-cols-2 gap-2">
-            <GhostButton onClick={() => !downloadBlob(video.blob, `${name}.${video.ext}`) && notify(t.blockedToast)}>{t.saveVideo}</GhostButton>
-            <GhostButton
+            <GoldButton
+              className="col-span-2 h-12"
               onClick={async () => {
                 const file = new File([video.blob], `${name}.${video.ext}`, { type: video.blob.type });
                 const ok = await nativeShare({ title: p.libretto.title, text: t.shareText(p.libretto.title), files: [file] });
                 if (!ok && !downloadBlob(video.blob, `${name}.${video.ext}`)) notify(t.blockedToast);
               }}
             >
-              {t.shareVideo}
+              {t.saveToPhotos}
+            </GoldButton>
+            <GhostButton className="col-span-2" onClick={() => !downloadBlob(video.blob, `${name}.${video.ext}`) && notify(t.blockedToast)}>
+              {t.saveToFiles}
             </GhostButton>
           </div>
         )}
