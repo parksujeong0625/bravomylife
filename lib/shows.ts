@@ -47,23 +47,28 @@ export async function publishShow(p: Production): Promise<{ id: string; url: str
   return { id: j.id, url: `${window.location.origin}/?show=${j.id}` };
 }
 
-export async function openShow(id: string): Promise<Production | null> {
+export async function openShow(id: string, onExtra?: (extra: Partial<Production>) => void): Promise<Production | null> {
   const r = await fetch(`/api/shows/${encodeURIComponent(id)}`, { cache: 'no-store' });
   if (!r.ok) return null;
   const j = await r.json();
-  const blob = (u?: string) => (u ? fetch(u).then((x) => x.blob()) : Promise.resolve(undefined));
-  const clipMeta: { start: number; end: number; role?: VideoClip['role'] }[] = j.actorClip?.clips ?? [];
-  const [audio, poster, photo, actorPortrait, actorVideo, partnerPortrait, ...clipBlobs] = await Promise.all([
-    blob(j.urls.audio),
-    blob(j.urls.poster),
-    blob(j.urls.photo),
-    blob(j.urls.actorPortrait),
-    blob(j.urls.actorVideo),
-    blob(j.urls.partnerPortrait),
-    ...clipMeta.map((_, i) => blob(j.urls[`clip${i}`])),
-  ]);
-  const clips = clipMeta.flatMap((c, i) => (clipBlobs[i] ? [{ ...c, video: clipBlobs[i]! }] : []));
+  const blob = (u?: string) => (u ? fetch(u).then((x) => (x.ok ? x.blob() : undefined)).catch(() => undefined) : Promise.resolve(undefined));
+  // 1단계: 화면에 꼭 필요한 것만 (노래·포스터·배경 사진)
+  const [audio, poster, photo, actorPortrait] = await Promise.all([blob(j.urls.audio), blob(j.urls.poster), blob(j.urls.photo), blob(j.urls.actorPortrait)]);
   if (!audio || !poster) return null;
+  // 2단계: 영상들은 뒤에서
+  const clipMeta: { start: number; end: number; role?: VideoClip['role'] }[] = j.actorClip?.clips ?? [];
+  if (onExtra && (j.urls.actorVideo || j.urls.partnerPortrait || clipMeta.length)) {
+    Promise.all([blob(j.urls.actorVideo), blob(j.urls.partnerPortrait), ...clipMeta.map((_, i) => blob(j.urls[`clip${i}`]))]).then(([actorVideo, partnerPortrait, ...clipBlobs]) => {
+      const clips = clipMeta.flatMap((c, i) => (clipBlobs[i] ? [{ ...c, video: clipBlobs[i]! }] : []));
+      onExtra({
+        actorVideo,
+        actorClip: j.actorClip && !j.actorClip.clips ? j.actorClip : undefined,
+        partnerPortrait,
+        clips: clips.length ? clips : undefined,
+        premium: clips.length > 0,
+      });
+    });
+  }
   const url = `${window.location.origin}/?show=${j.id}`;
   return {
     id: j.id,
@@ -75,15 +80,21 @@ export async function openShow(id: string): Promise<Production | null> {
     poster,
     photo,
     actorPortrait,
-    actorVideo,
-    actorClip: j.actorClip && !j.actorClip.clips ? j.actorClip : undefined,
-    clips: clips.length ? clips : undefined,
-    partnerPortrait,
-    premium: clips.length > 0,
     published: { id: j.id, url },
     fromGallery: true,
     likes: j.likes,
   };
+}
+
+/** 로그인한 사용자가 갤러리에 올린 작품 */
+export async function listMyShows(): Promise<ShowCard[]> {
+  try {
+    const r = await fetch('/api/shows?mine=1', { cache: 'no-store', headers: await authHeaders() });
+    if (!r.ok) return [];
+    return (await r.json()).shows ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export async function likeShow(id: string): Promise<number | null> {

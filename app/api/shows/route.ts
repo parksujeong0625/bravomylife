@@ -11,14 +11,17 @@ const EXT: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio/wav': 'wav', '
 
 export async function GET(req: Request) {
   const sb = supabase();
-  const status = new URL(req.url).searchParams.has('status');
+  const params = new URL(req.url).searchParams;
+  const status = params.has('status');
+  const mine = params.has('mine');
   if (!sb) return Response.json(status ? { ready: false } : { ready: false, shows: [] }, { headers: { 'cache-control': 'no-store' } });
-  const { data, error } = await sb
-    .from('shows')
-    .select('id,created_at,title,subtitle,genre,vocal,hero_name,likes,files')
-    .eq('hidden', false)
-    .order('created_at', { ascending: false })
-    .limit(status ? 1 : 60);
+  let q = sb.from('shows').select('id,created_at,title,subtitle,genre,vocal,hero_name,likes,files').eq('hidden', false);
+  if (mine) {
+    const user = await getUser(req);
+    if (!user) return Response.json({ ready: true, shows: [] }, { headers: { 'cache-control': 'no-store' } });
+    q = q.eq('user_id', user.id);
+  }
+  const { data, error } = await q.order('created_at', { ascending: false }).limit(status ? 1 : 60);
   if (error) {
     const missing = /relation .*shows.* does not exist|Could not find the table/i.test(error.message);
     return Response.json({ ready: false, setupNeeded: missing, error: error.message, keyKind: keyKind(), sql: missing ? SETUP_SQL : undefined }, { status: status ? 200 : 500 });

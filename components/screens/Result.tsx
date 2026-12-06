@@ -396,6 +396,18 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-line" />
             <h2 className="text-center font-serif text-[18px] font-bold text-ivory">{t.shareTitle}</h2>
+            <button
+              onClick={shareInstagram}
+              className="mt-5 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-[linear-gradient(45deg,#F9CE34,#EE2A7B,#6228D7)] text-[16px] font-bold text-white shadow-[0_12px_30px_-12px_rgba(238,42,123,.7)] active:scale-[.98]"
+            >
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" />
+              </svg>
+              {t.shareInsta}
+            </button>
+            <p className="mt-1.5 text-center text-[12px] text-ivory-mute">{mv ? t.shareInstaHintVideo : t.shareInstaHint}</p>
             {(onPublish || p.published) && (
               <div className="mt-5">
                 <GoldButton onClick={publishAndSend} disabled={publishing}>
@@ -442,11 +454,6 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
             <div className="mt-6 border-t border-ink-line pt-4">
               <p className="mb-3 text-[13px] font-bold text-ivory">{hasShowLink ? t.linkShow : t.linkApp}</p>
               <div className="grid grid-cols-4 gap-3 text-center">
-                <ShareIcon label="Instagram" onClick={shareInstagram}>
-                  <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
-                  <circle cx="12" cy="12" r="4" />
-                  <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" />
-                </ShareIcon>
                 <ShareIcon label={t.kakaoTalk} onClick={shareKakao}>
                   <path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-.6 0-1.2 0-1.8-.1L6 20.5l1.2-3.7C4.7 15.5 3 13.4 3 11c0-4 4-7 9-7z" />
                 </ShareIcon>

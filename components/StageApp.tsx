@@ -96,7 +96,8 @@ function App() {
 
   const openFromGallery = async (id: string) => {
     notify(t.openingShow);
-    const p = await openShow(id);
+    // 노래·포스터만 먼저 받아 바로 열고, 영상 등 큰 파일은 뒤에서 이어서 받음
+    const p = await openShow(id, (extra) => setProduction((cur) => (cur && cur.id === id ? { ...cur, ...extra } : cur)));
     if (!p) return notify(t.showNotFound);
     setProduction(p);
     go('result');
@@ -107,7 +108,7 @@ function App() {
     const pub = await publishShow(production);
     const next = { ...production, published: pub };
     setProduction(next);
-    if (savedIds.has(next.id)) repository.save(next).catch(() => {});
+    repository.save(next).catch(() => {});
     return pub;
   };
 
@@ -133,6 +134,11 @@ function App() {
         { actor, actorVideo: actor && draft.mvMode === 'sing', premium, partnerPhoto: draft.partnerPhoto },
       );
       if (p.actorError) notify(`배우 영상은 이번에 만들지 못했어요: ${p.actorError.slice(0, 80)}`);
+      // 만든 작품은 자동으로 '내 작품'에 저장
+      repository
+        .save(p)
+        .then(() => setSavedIds((s) => new Set(s).add(p.id)))
+        .catch((e) => console.warn('autosave failed', e));
       setProduction(p);
       await new Promise((r) => setTimeout(r, 500));
       go('result');
@@ -240,6 +246,7 @@ function App() {
               go('result');
             }}
             onCreate={newShow}
+            onOpenShow={openFromGallery}
           />
         )}
       </main>

@@ -65,13 +65,12 @@ const MOTIONS: Record<Role, string[]> = {
     'The co-star turns toward the camera and sings, soft spotlight sweep',
   ],
   duo: [
+    'The co-star gazes at the lead singer with a warm smile as they sing together side by side, camera slowly pushes in',
     'The two performers take each other by the hand and turn together in a slow waltz, camera orbits around them',
     'The two performers lean toward each other and sing together, then face the audience, camera pulls back to reveal the stage',
     'The two performers move apart then reach out to each other dramatically, sparkling stage lights',
   ],
 };
-
-const REACT = 'The co-star listens with a warm smile, eyes shining, then sways gently to the music, camera slowly pushes in';
 
 /** 노래 타이밍으로 장면 콘티를 짬. 듀엣이면 가사의 A/B/AB를 따르고, 솔로면 나 → 후렴 후반은 함께 */
 export function planScenes(lib: Libretto, song: Omit<Song, 'audio'>, vocal: VocalId): ScenePlan[] {
@@ -85,15 +84,15 @@ export function planScenes(lib: Libretto, song: Omit<Song, 'audio'>, vocal: Voca
   const picked = ranked.slice(0, MAX_SCENES).sort((a, b) => a.t.start - b.t.start);
   const used: Record<Role, number> = { me: 0, partner: 0, duo: 0 };
   return picked.map(({ l, t }, i) => {
+    // AI 상대역은 항상 주인공과 함께 나옴: 내 소절 = 나 혼자(입 모양), 상대·함께 소절 = 둘이 함께
     let role: Role;
-    if (vocal === 'duet') role = l.singer === 'A' ? 'me' : l.singer === 'B' ? 'partner' : 'duo';
-    else if ((l.section === 'chorus' && l.idx >= 2) || (l.section !== 'chorus' && i % 3 === 2)) role = 'duo';
-    else role = l.section === 'chorus' && l.idx === 1 ? 'partner' : 'me'; // 솔로곡: 상대역은 노래를 듣고 반응하는 장면
-    const singing = vocal === 'duet' ? role !== 'duo' : role === 'me';
+    if (vocal === 'duet') role = l.singer === 'A' ? 'me' : 'duo';
+    else role = (l.section === 'chorus' && l.idx >= 1) || (l.section !== 'chorus' && i % 3 === 2) ? 'duo' : 'me';
+    const singing = role === 'me';
     const start = Math.max(0, t.start - 0.25);
     const next = picked[i + 1] ? Math.max(0, picked[i + 1].t.start - 0.25) : song.duration;
     const end = Math.min(start + SCENE_SEC, Math.max(t.end + 0.3, start + 2.2), next - 0.05, song.duration);
-    const motion = singing || role !== 'partner' ? MOTIONS[role][used[role]++ % MOTIONS[role].length] : REACT;
+    const motion = MOTIONS[role][used[role]++ % MOTIONS[role].length];
     return { start, end, role, lipsync: singing, motion };
   });
 }

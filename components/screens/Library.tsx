@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { repository } from '@/lib/storage';
+import { listMyShows, type ShowCard } from '@/lib/shows';
 import type { Production } from '@/lib/types';
 import { GoldButton, Mask } from '../ui';
 
@@ -9,13 +10,22 @@ export default function Library({
   onOpen,
   onCreate,
   account,
+  onOpenShow,
 }: {
   onOpen: (p: Production) => void;
+  onOpenShow?: (id: string) => void;
   onCreate: () => void;
   account?: { label: string; onLogout: () => void };
 }) {
   const { t } = useI18n();
   const [items, setItems] = useState<{ p: Production; url: string }[] | null>(null);
+  const [remote, setRemote] = useState<ShowCard[]>([]);
+  useEffect(() => {
+    listMyShows().then(setRemote);
+  }, []);
+  // 이 기기에 저장된 작품과 겹치지 않는 갤러리 작품만
+  const localPub = new Set((items ?? []).map((x) => x.p.published?.id).filter(Boolean));
+  const remoteOnly = remote.filter((r) => !localPub.has(r.id));
 
   useEffect(() => {
     let urls: string[] = [];
@@ -52,7 +62,7 @@ export default function Library({
             <div key={k} className="aspect-[2/3] animate-pulse rounded-2xl bg-ink-2" />
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && remoteOnly.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 py-16 text-center">
           <Mask className="h-14 w-14 text-gold/60" />
           <p className="text-[15px] text-ivory-dim">{t.libraryEmpty}</p>
@@ -84,6 +94,25 @@ export default function Library({
             </li>
           ))}
         </ul>
+      )}
+      {items !== null && remoteOnly.length > 0 && (
+        <section className="mt-8">
+          <h2 className="label">{t.libraryMyGallery}</h2>
+          <ul className="grid grid-cols-2 gap-4">
+            {remoteOnly.map((r) => (
+              <li key={r.id}>
+                <button onClick={() => onOpenShow?.(r.id)} className="block w-full overflow-hidden rounded-2xl border border-gold/25 bg-ink-2 text-left active:scale-[.98]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {r.posterUrl ? <img src={r.posterUrl} alt={r.title} loading="lazy" className="aspect-[2/3] w-full object-cover" /> : <div className="aspect-[2/3] w-full" />}
+                </button>
+                <p className="mt-2 truncate font-serif text-[14px] font-bold text-ivory">{r.title}</p>
+                <p className="text-[12px] text-ivory-mute">
+                  {t.genres[r.genre as Production['input']['genre']]?.name ?? r.genre} · ♥ {r.likes}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

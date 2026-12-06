@@ -61,18 +61,6 @@ export default function Home({
         <GhostButton onClick={onLibrary} className="w-full">
           {t.ctaLibrary}
         </GhostButton>
-        {live !== null && (
-          <p className="flex items-center justify-center gap-2 pt-1 text-[12px] text-ivory-mute">
-            <span className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.8)]' : 'bg-ivory-mute'}`} />
-            {live ? t.engineLive : t.engineDemo}
-          </p>
-        )}
-        {actor && (
-          <p className="flex items-center justify-center gap-2 text-[12px] text-ivory-mute">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.8)]" />
-            {t.actorLive}
-          </p>
-        )}
       </section>
 
       {/* 지금 공연 중 (갤러리) */}
