@@ -29,6 +29,7 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
   const [publishing, setPublishing] = useState(false);
   const [mv, setMv] = useState<{ blob: Blob; ext: string } | null>(null);
   const [exportSignal, setExportSignal] = useState(0);
+  const [instaPending, setInstaPending] = useState(false); // 영상이 다 만들어지면 인스타 공유 버튼 띄우기
   const [liked, setLiked] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const lineRefs = useRef<Record<string, HTMLLIElement | null>>({});
@@ -89,14 +90,26 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
   };
 
   // 인스타그램: 웹 공유 링크가 없어 영상(없으면 포스터) 파일을 공유창으로 보냄 → 인스타 선택
-  const shareInstagram = async () => {
-    const file = mv
-      ? new File([mv.blob], `${name}.${mv.ext}`, { type: mv.blob.type })
-      : new File([p.poster], `${name}-poster.jpg`, { type: 'image/jpeg' });
-    await copyText(`${shareText} ${shareUrl}`);
-    if (await nativeShare({ title: p.libretto.title, text: shareText, files: [file] })) return;
+  const shareVideoToInsta = async (v: { blob: Blob; ext: string }) => {
+    const file = new File([v.blob], `${name}.${v.ext}`, { type: v.blob.type });
+    // 인스타는 공유창의 글을 받지 않아서, 제목·링크·해시태그를 복사해 두고 붙여넣게 안내
+    const ok = await copyText(t.instaCaption(p.libretto.title, shareUrl));
+    if (await nativeShare({ title: p.libretto.title, text: shareText, files: [file] })) {
+      if (ok) notify(t.instaPaste);
+      return;
+    }
     if (downloadBlob(file, file.name)) notify(t.instaSaved);
     else notify(t.blockedToast);
+  };
+  // 인스타그램: 웹에서 바로 올리는 링크가 없어 뮤직비디오 파일을 공유창으로 보냄 → 인스타 선택
+  // 영상이 아직 없으면 먼저 만들고, 완성되면 '인스타에 올리기' 버튼을 띄움 (iOS는 탭해야 공유창이 열림)
+  const shareInstagram = async () => {
+    if (mv) return shareVideoToInsta(mv);
+    setSheet(false);
+    setTab('video');
+    setInstaPending(true);
+    setExportSignal((n) => n + 1);
+    notify(t.instaMaking);
   };
   // 카카오톡: 공유창에서 카카오톡 선택 (링크 + 문구)
   const shareKakao = async () => {
@@ -386,6 +399,23 @@ export default function Result({ production: p, saved, canRemake, onSave, onRema
       </div>
 
       {/* 공유 시트 */}
+      {instaPending && mv && (
+        <div className="fixed inset-x-0 bottom-[calc(var(--safe-bottom)+150px)] z-40 mx-auto flex max-w-[460px] justify-center px-6">
+          <button
+            onClick={() => {
+              setInstaPending(false);
+              shareVideoToInsta(mv);
+            }}
+            className="flex h-14 w-full animate-rise items-center justify-center gap-2.5 rounded-2xl bg-[linear-gradient(45deg,#F9CE34,#EE2A7B,#6228D7)] text-[16px] font-bold text-white shadow-[0_16px_40px_-12px_rgba(238,42,123,.8)]"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+            {t.instaReady}
+          </button>
+        </div>
+      )}
       {sheet && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm" onClick={() => setSheet(false)}>
           <div
