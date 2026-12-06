@@ -33,9 +33,23 @@ export const apiMusicProvider: MusicProvider = {
     let fake = 0;
     const timer = setInterval(() => onProgress?.((fake = Math.min(0.92, fake + 0.012))), 1000);
     try {
-      const res = await fetch('/api/music', { method: 'POST', body: toForm(input, libretto), headers: await authHeaders() });
-      if (!res.ok) throw new Error(await friendlyMusicError(res));
-      const audio = await res.blob();
+      const once = async (retry: boolean) => {
+        const form = toForm(input, libretto);
+        if (retry) form.append('retry', '1');
+        const res = await fetch('/api/music', { method: 'POST', body: form, headers: await authHeaders() });
+        if (!res.ok) throw new Error(await friendlyMusicError(res));
+        return { res, audio: await res.blob() };
+      };
+      let { res, audio } = await once(false);
+      // 중간에 소리가 끊긴(무음 구간) 노래면 한 번 자동으로 다시 만듦 (추가 크레딧 없음)
+      if (await hasDeadAir(audio)) {
+        console.warn('song has silent gap, regenerating once');
+        try {
+          ({ res, audio } = await once(true));
+        } catch (e) {
+          console.warn('retry failed', e);
+        }
+      }
       const duration = await measureDuration(audio);
       let sections: number[] | null = null;
       try {
@@ -50,6 +64,28 @@ export const apiMusicProvider: MusicProvider = {
     }
   },
 };
+
+/** 노래 중간(앞 1초·끝 2초 제외)에 3초 이상 무음이 있는지 */
+async function hasDeadAir(blob: Blob): Promise<boolean> {
+  try {
+    const Ctx = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+    const ab = await new Ctx(1, 22050, 22050).decodeAudioData(await blob.arrayBuffer());
+    const ch = ab.getChannelData(0);
+    const sr = ab.sampleRate;
+    const win = Math.floor(sr * 0.5);
+    let silentRun = 0;
+    for (let i = sr; i + win < ch.length - sr * 2; i += win) {
+      let sum = 0;
+      for (let j = i; j < i + win; j += 16) sum += ch[j] * ch[j];
+      const rms = Math.sqrt(sum / (win / 16));
+      silentRun = rms < 0.004 ? silentRun + 0.5 : 0;
+      if (silentRun >= 3) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
 
 function measureDuration(blob: Blob): Promise<number> {
   return new Promise((res) => {

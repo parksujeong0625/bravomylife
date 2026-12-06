@@ -35,7 +35,7 @@ const LANG: Record<StageInput['locale'], string> = { ko: 'Korean', en: 'English'
 const TAG: Record<string, string> = { verse: 'Verse', prechorus: 'Pre-Chorus', chorus: 'Chorus', bridge: 'Bridge', finale: 'Finale' };
 
 function buildPrompt(input: Omit<StageInput, 'photo'>, lib: Libretto) {
-  const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '{male} ' : s === 'B' ? '{female} ' : '{both} ');
+  const singer = (_s: string) => '';
   const lyrics = lib.sections
     .map((s) => `[${TAG[s.type] ?? s.type}]\n${s.lines.map((l) => singer(l.singer) + l.text).join('\n')}`)
     .join('\n\n');
@@ -68,6 +68,7 @@ export async function POST(req: Request) {
   if (gate instanceof Response) return gate;
 
   const form = await req.formData();
+  const retry = form.get('retry') === '1'; // 직전 결과가 끊겼을 때 자동 재시도: 프롬프트 방식 + 크레딧 차감 없음
   const input = JSON.parse(String(form.get('input'))) as Omit<StageInput, 'photo'>;
   const libretto = JSON.parse(String(form.get('libretto'))) as Libretto;
 
@@ -85,8 +86,11 @@ export async function POST(req: Request) {
   let planError = '';
   try {
     // 1순위: 구간별 계획 — 인트로 없이 첫 소절부터 바로 노래 (v2 이상은 구간 길이를 지킴)
-    res = await call({ model_id: model, composition_plan: plan.composition_plan });
-    if (!res.ok && res.status !== 401 && res.status !== 402 && res.status !== 429) {
+    res = retry
+      ? await call({ model_id: model, prompt: buildPrompt(input, libretto), music_length_ms: plan.totalMs, force_instrumental: false })
+      : await call({ model_id: model, composition_plan: plan.composition_plan });
+    if (retry) usedPlan = false;
+    if (!retry && !res.ok && res.status !== 401 && res.status !== 402 && res.status !== 429) {
       // 계획 형식이 거부되면 프롬프트 방식으로 재시도 (거부 이유는 헤더로 전달해 진단)
       planError = `${res.status} ${(await res.text()).slice(0, 300)}`;
       console.error('composition_plan rejected:', planError);
@@ -104,7 +108,8 @@ export async function POST(req: Request) {
   }
   // 노래가 만들어진 뒤에만 크레딧 차감 (실패하면 차감 안 함)
   const audio = await res.arrayBuffer();
-  if (gate) await consumeCredit(gate.user.id, gate.profile.credits, gate.profile.admin);
+  const recentlyCharged = gate && gate.profile.last_song_at && Date.now() - new Date(gate.profile.last_song_at).getTime() < 5 * 60_000;
+  if (gate && !(retry && recentlyCharged)) await consumeCredit(gate.user.id, gate.profile.credits, gate.profile.admin);
   return new Response(audio, {
     headers: {
       'content-type': res.headers.get('content-type') ?? 'audio/mpeg',
@@ -121,34 +126,41 @@ function buildPlan(input: Omit<StageInput, 'photo'>, lib: Libretto) {
   const style = STYLE[input.genre];
   const vocal = VOCAL[input.vocal];
   const perLine = (type: string) => (type === 'chorus' || type === 'finale' ? 4500 : 4200);
+  // 구간별 예상 길이 (가사 타이밍 표시용). 생성은 노래 전체를 한 덩어리로 해서 구간 사이가 끊기지 않게 함
   const sectionMs = lib.sections.map((s, i) => {
     const base = s.lines.length * perLine(s.type);
-    const last = i === lib.sections.length - 1 ? 1500 : 0; // 마지막 구간은 끝음 여유
-    return Math.max(3000, Math.min(60000, base + last));
+    const last = i === lib.sections.length - 1 ? 1500 : 0;
+    return Math.max(3000, base + last);
   });
-  // 가사 안 지시는 중괄호 {…} (ElevenLabs 형식). 괄호()는 가사로 불릴 수 있어 쓰지 않음
-  const singer = (s: string) => (input.vocal !== 'duet' ? '' : s === 'A' ? '{male voice} ' : s === 'B' ? '{female voice} ' : '{both together} ');
+  const totalMs = Math.min(60000, sectionMs.reduce((a, b) => a + b, 0));
+  const text = lib.sections.map((s) => `[${TAG[s.type] ?? s.type}]\n` + s.lines.map((l) => l.text).join('\n')).join('\n\n');
+  const duet =
+    input.vocal === 'duet'
+      ? ['duet: male voice sings the verse, female voice answers, both sing the chorus together in harmony']
+      : [];
   return {
     sectionMs,
-    totalMs: sectionMs.reduce((a, b) => a + b, 0),
-    // music_v2 / v2_5 형식: 구간(chunk) 목록 — 첫 chunk가 바로 가사로 시작해 전주가 없음
+    totalMs,
     composition_plan: {
-      chunks: lib.sections.map((s, i) => ({
-        text: `[${TAG[s.type] ?? s.type}]\n` + s.lines.map((l) => singer(l.singer) + l.text).join('\n'),
-        duration_ms: sectionMs[i],
-        positive_styles: [
-          style,
-          vocal,
-          `sung in ${LANG[input.locale]}`,
-          'musical theatre',
-          'full band and orchestra accompaniment',
-          'melodic singing with a clear tune',
-          ...(i === 0 ? ['vocals start on the very first beat, no intro'] : []),
-          ...(s.type === 'chorus' ? ['big emotional chorus'] : []),
-          ...(i === lib.sections.length - 1 ? ['ends on a long powerful final note'] : []),
-        ],
-        negative_styles: ['a cappella', 'chanting', 'spoken word', 'long instrumental intro'],
-      })),
+      chunks: [
+        {
+          text,
+          duration_ms: totalMs,
+          positive_styles: [
+            style,
+            vocal,
+            ...duet,
+            `sung in ${LANG[input.locale]}`,
+            'musical theatre song',
+            'full band and orchestra accompaniment throughout',
+            'melodic singing with a clear tune',
+            'vocals start on the very first beat, no intro',
+            'verse flows smoothly into a big emotional chorus',
+            'ends on a long powerful final note',
+          ],
+          negative_styles: ['a cappella', 'chanting', 'spoken word', 'long instrumental intro', 'silence', 'abrupt ending'],
+        },
+      ],
     },
   };
 }
