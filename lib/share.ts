@@ -7,7 +7,8 @@ export function downloadBlob(blob: Blob, filename: string): boolean {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    // iOS 사파리는 다운로드 확인창을 띄우므로 URL을 넉넉히 유지
+    setTimeout(() => URL.revokeObjectURL(a.href), 120_000);
     return !isSandboxed();
   } catch {
     return false;
